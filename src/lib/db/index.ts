@@ -41,11 +41,10 @@ export const db: Db = g.__vaakilDb ?? (g.__vaakilDb = connect());
 export async function withUser<T>(userId: string, fn: (tx: Tx) => Promise<T>, opts?: { timeoutMs?: number }): Promise<T> {
   if (!userId) throw new Error("withUser needs the signed-in user's id");
   return db.transaction(async (tx) => {
-    await tx.execute(sql`set local role app_user`);
-    // One round trip: the user for RLS, and a statement time limit so one slow
-    // query cannot hold a connection (and the pool) indefinitely.
+    // One round trip: switch to app_user for RLS, set user id, and cap statement time
+    // so one slow query cannot hold a connection (and the pool) indefinitely.
     await tx.execute(
-      sql`select set_config('app.user_id', ${userId}, true), set_config('statement_timeout', ${String(opts?.timeoutMs ?? USER_STATEMENT_TIMEOUT_MS)}, true)`,
+      sql`select set_config('role', 'app_user', true), set_config('app.user_id', ${userId}, true), set_config('statement_timeout', ${String(opts?.timeoutMs ?? USER_STATEMENT_TIMEOUT_MS)}, true)`,
     );
     return fn(tx as unknown as Tx);
   });
