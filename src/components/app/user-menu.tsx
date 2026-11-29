@@ -69,7 +69,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
               close();
               clearOfflinePages();
               await authClient.signOut();
-              router.push("/login");
+              router.push("/");
               router.refresh();
             }}
           >

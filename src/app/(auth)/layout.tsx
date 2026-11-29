@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, Fingerprint, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Fingerprint, KeyRound, ShieldCheck } from "lucide-react";
 import { Logo, LogoMark, Wordmark } from "@/components/brand";
 
 export const metadata: Metadata = { robots: { index: false, follow: true } };
@@ -18,14 +18,30 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="flex flex-col">
         {/* Phones: a navy brand band above the form, as on banking sign-in screens */}
         <div className="brand-surface px-5 pt-[calc(env(safe-area-inset-top)+1.75rem)] pb-16 lg:hidden">
-          <Link href="/" aria-label="Vaakil AI home" className="inline-flex items-center gap-2.5">
-            <LogoMark className="size-10" />
-            <Wordmark tone="onBrand" />
-          </Link>
+          <div className="flex items-center justify-between gap-4">
+            <Link href="/" aria-label="Vaakil AI home" className="inline-flex items-center gap-2.5">
+              <LogoMark className="size-10" />
+              <Wordmark tone="onBrand" />
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15"
+            >
+              <ArrowLeft className="size-3.5" />
+              Home
+            </Link>
+          </div>
           <p className="mt-5 font-serif text-2xl leading-snug font-semibold">Your legal workspace, secured.</p>
         </div>
-        <div className="hidden px-8 pt-7 lg:block">
+        <div className="hidden items-center justify-between px-8 pt-7 lg:flex">
           <Logo />
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+          >
+            <ArrowLeft className="size-3.5" />
+            Back to home
+          </Link>
         </div>
         <div className="-mt-10 flex flex-1 items-start justify-center px-4 pb-8 sm:px-8 lg:mt-0 lg:items-center lg:py-10">
           <div className="glass w-full max-w-[400px] rounded-xl p-6 shadow-lg sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
