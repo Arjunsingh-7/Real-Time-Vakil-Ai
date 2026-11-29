@@ -13,11 +13,12 @@ import { maskEmail } from "@/lib/utils";
 
 const AUDITED_FAILURES = new Set(["/sign-in/email", "/two-factor/verify-totp", "/two-factor/verify-backup-code"]);
 
-const trustedOrigins = Array.from(
+const staticTrustedOrigins = Array.from(
   new Set(
     [
       env.APP_URL,
       process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined,
+      process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : undefined,
       process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
     ].filter((origin): origin is string => Boolean(origin)),
   ),
@@ -26,7 +27,17 @@ const trustedOrigins = Array.from(
 export const auth = betterAuth({
   appName: "Vaakil AI",
   baseURL: env.APP_URL,
-  trustedOrigins,
+  trustedOrigins: (request) => {
+    const origins = [...staticTrustedOrigins];
+    if (request) {
+      const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+      if (host && (host.endsWith(".vercel.app") || process.env.VERCEL === "1")) {
+        const proto = request.headers.get("x-forwarded-proto") || "https";
+        origins.push(`${proto}://${host}`);
+      }
+    }
+    return origins;
+  },
   secret: env.authSecret,
   database: drizzleAdapter(db, {
     provider: "pg",
