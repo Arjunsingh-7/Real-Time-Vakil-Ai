@@ -14,9 +14,16 @@ import { useConfirm } from "@/components/ui/confirm";
 
 type Prompt = { id: string; title: string; body: string; category: string; mine: boolean };
 
-export function PromptManager({ prompts }: { prompts: Prompt[] }) {
+const NEW_PROMPT_HREF = "/app/assistants?tab=prompts&new=1";
+
+export function PromptManager({ prompts, startNew = false }: { prompts: Prompt[]; startNew?: boolean }) {
   const router = useRouter();
-  const [editing, setEditing] = useState<Prompt | "new" | null>(null);
+  const [editing, setEditing] = useState<Prompt | "new" | null>(startNew ? "new" : null);
+  const closeEditor = () => {
+    setEditing(null);
+    // Drop ?new=1 so a refresh does not reopen the form.
+    if (new URLSearchParams(window.location.search).has("new")) window.history.replaceState(null, "", "/app/assistants?tab=prompts");
+  };
   const [pending, start] = useTransition();
   const confirm = useConfirm();
   const mine = prompts.filter((p) => p.mine);
@@ -78,8 +85,18 @@ export function PromptManager({ prompts }: { prompts: Prompt[] }) {
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold text-ink">My prompts</h2>
-          <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus /> New prompt
+          {/* A real link, so it still works if tapped before the script loads. */}
+          <Button asChild size="sm">
+            <a
+              href={NEW_PROMPT_HREF}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                setEditing("new");
+              }}
+            >
+              <Plus /> New prompt
+            </a>
           </Button>
         </div>
         {mine.length === 0 ? (
@@ -87,17 +104,17 @@ export function PromptManager({ prompts }: { prompts: Prompt[] }) {
             Save prompts you reuse, with placeholders in {"{braces}"}. They appear in the Prompts menu in Ask AI.
           </p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{mine.map(card)}</div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{mine.map(card)}</div>
         )}
       </section>
       <section>
         <h2 className="mb-3 font-semibold text-ink">Vaakil library</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{library.map(card)}</div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{library.map(card)}</div>
       </section>
 
       <Dialog
         open={editing !== null}
-        onClose={() => setEditing(null)}
+        onClose={closeEditor}
         title={editing === "new" ? "New prompt" : "Edit prompt"}
         className="w-[min(100%-2rem,36rem)]"
       >
@@ -107,7 +124,7 @@ export function PromptManager({ prompts }: { prompts: Prompt[] }) {
               start(async () => {
                 const r = await savePrompt(editing === "new" ? null : editing.id, fd);
                 if (!r.ok) return void toast.error(r.error);
-                setEditing(null);
+                closeEditor();
                 toast.success("Prompt saved");
                 router.refresh();
               })
@@ -124,7 +141,7 @@ export function PromptManager({ prompts }: { prompts: Prompt[] }) {
               <Textarea id="p-body" name="body" defaultValue={editing === "new" ? "" : editing.body} rows={7} maxLength={4000} required />
             </Field>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
+              <Button type="button" variant="ghost" onClick={closeEditor}>
                 Cancel
               </Button>
               <Button type="submit" disabled={pending}>

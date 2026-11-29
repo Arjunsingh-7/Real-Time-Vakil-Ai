@@ -23,9 +23,19 @@ export const SERVER_ONLY_TABLES = [
   "ai.settings",
   "esign.otp_codes",
   "billing.webhook_events",
+  "app.advocate_profile_revisions",
 ];
 
-export const APPEND_ONLY_TABLES = ["audit.events", "esign.events", "app.draft_versions", "corpus.section_revisions"];
+export const APPEND_ONLY_TABLES = [
+  "audit.events",
+  "esign.events",
+  "app.draft_versions",
+  "corpus.section_revisions",
+  "app.advocate_profile_revisions",
+];
+
+/** Advocate details are submitted once: app_user may only change these columns afterwards. */
+export const ADVOCATE_USER_UPDATABLE = ["is_listed", "accepts_consultations", "updated_at"];
 
 export const SAME_OWNER_TRIGGERS: [table: string, column: string][] = [
   ["app.matters", "client_id"],
@@ -89,6 +99,16 @@ export async function checkDatabaseSecurity(query: QueryFn): Promise<DoctorRepor
   for (const tbl of APPEND_ONLY_TABLES) check(has(tbl, "append_only"), `${tbl}: append-only trigger is missing`);
   for (const [tbl, col] of SAME_OWNER_TRIGGERS) check(has(tbl, `same_owner_${col}`), `${tbl}.${col}: same-owner trigger is missing`);
   check(has("esign.envelopes", "protect_envelope"), "esign.envelopes: hash protection trigger is missing");
+  check(has("app.advocate_profiles", "record_revision"), "app.advocate_profiles: revision history trigger is missing");
+
+  const advocateCols = await query(`
+    select a.attname as col, has_column_privilege('app_user', a.attrelid, a.attname, 'UPDATE') as can_update
+    from pg_attribute a
+    where a.attrelid = 'app.advocate_profiles'::regclass and a.attnum > 0 and not a.attisdropped`);
+  for (const c of advocateCols) {
+    const col = String(c.col);
+    if (!ADVOCATE_USER_UPDATABLE.includes(col)) check(!c.can_update, `app.advocate_profiles.${col}: advocates must not be able to change it after submission`);
+  }
 
   return { ok: findings.length === 0, checks, findings };
 }

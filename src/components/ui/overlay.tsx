@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -74,11 +73,6 @@ export function Sheet({
   children: React.ReactNode;
   label: string;
 }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -90,21 +84,19 @@ export function Sheet({
       document.body.style.overflow = prev;
     };
   }, [open, onClose]);
-
-  if (!open || !mounted) return null;
-
-  const content = (
-    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label={label}>
-      <div className="fixed inset-0 animate-fade-in bg-black/60 backdrop-blur-[3px]" onClick={onClose} />
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={label}>
+      <div className="absolute inset-0 animate-fade-in bg-brand/50 backdrop-blur-[3px]" onClick={onClose} />
       {side === "bottom" ? (
-        <div className="fixed inset-x-0 bottom-0 z-10 flex max-h-[88dvh] animate-sheet-up flex-col rounded-t-2xl border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl">
+        <div className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] animate-sheet-up flex-col rounded-t-2xl border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-lg">
           <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" aria-hidden />
           {children}
         </div>
       ) : (
         <div
           className={cn(
-            "fixed top-0 bottom-0 z-10 flex h-dvh w-[min(86vw,20rem)] animate-slide-up flex-col border-border bg-surface shadow-2xl",
+            "absolute top-0 bottom-0 flex w-[min(86vw,20rem)] animate-slide-up flex-col border-border bg-surface shadow-lg",
             side === "left" ? "left-0 border-r" : "right-0 border-l",
           )}
         >
@@ -113,8 +105,6 @@ export function Sheet({
       )}
     </div>
   );
-
-  return createPortal(content, document.body);
 }
 
 /** Lightweight dropdown menu: click to open, closes on outside click or Esc. */

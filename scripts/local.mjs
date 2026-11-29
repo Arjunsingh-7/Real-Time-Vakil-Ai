@@ -25,7 +25,6 @@ let db = null;
 if (!(await portOpen(PG_PORT))) {
   db = spawn(node, ["scripts/db-server.mjs"], { stdio: "inherit", env: { ...process.env, LOCAL_PG_PORT: String(PG_PORT) } });
   for (let i = 0; i < 120 && !(await portOpen(PG_PORT)); i++) await new Promise((r) => setTimeout(r, 500));
-  await new Promise((r) => setTimeout(r, 2000));
 }
 
 // Apply any new database migrations (quick and idempotent), so updating the

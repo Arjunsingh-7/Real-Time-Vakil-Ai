@@ -19,8 +19,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { TileTone } from "@/components/ui/display";
+import { site } from "@/lib/site";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; short?: string; tone: TileTone };
+/** external: opens another Vaakil site in a new tab (never "active" in this app). */
+export type NavItem = { href: string; label: string; icon: LucideIcon; short?: string; tone: TileTone; external?: boolean };
 export type NavGroup = { label: string; items: NavItem[] };
 
 export const home: NavItem = { href: "/app", label: "Home", icon: House, tone: "navy" };
@@ -37,7 +39,8 @@ export const clients: NavItem = { href: "/app/clients", label: "Clients", icon: 
 export const fees: NavItem = { href: "/app/fees", label: "Fee book", icon: ReceiptIndianRupee, short: "Fees", tone: "gold" };
 export const tools: NavItem = { href: "/app/tools", label: "Calculators", icon: Calculator, short: "Tools", tone: "maroon" };
 export const advocates: NavItem = { href: "/app/advocates", label: "Advocates", icon: Scale, tone: "navy" };
-export const companies: NavItem = { href: "/app/companies", label: "Companies", icon: Building2, tone: "slate" };
+// The company directory is a separate site (search.vaakil.com), not part of this app.
+export const companySearch: NavItem = { href: site.companySearchUrl, label: "Company search", icon: Building2, tone: "slate", external: true };
 export const settings: NavItem = { href: "/app/settings", label: "Settings", icon: Settings, tone: "slate" };
 export const adminNav: NavItem = { href: "/admin", label: "Admin", icon: ShieldCheck, tone: "maroon" };
 
@@ -46,7 +49,7 @@ export const navGroups: NavGroup[] = [
   { label: "AI & research", items: [askAi, research, updates, assistants] },
   { label: "Drafting & signing", items: [drafting, documents, esign] },
   { label: "Practice", items: [diary, matters, clients, fees, tools] },
-  { label: "Network", items: [advocates, companies] },
+  { label: "Network", items: [advocates, companySearch] },
 ];
 
 /** Every destination, for the phone "All services" sheet and the search palette. */
@@ -57,6 +60,7 @@ export const mobileTabsLeft: NavItem[] = [home, diary];
 export const mobileTabsRight: NavItem[] = [drafting];
 
 export function isActive(pathname: string, href: string) {
+  if (!href.startsWith("/")) return false;
   if (href === "/app") return pathname === "/app";
   return pathname === href || pathname.startsWith(`${href}/`);
 }

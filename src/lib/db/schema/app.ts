@@ -55,6 +55,38 @@ export const advocateProfiles = appSchema.table("advocate_profiles", {
   ...timestamps,
 }, (t) => [check("advocate_profiles_status_ck", oneOf(t.verificationStatus, E.VERIFICATION_STATUSES))]);
 
+// Every version of an advocate's verification details. Written only by the
+// app.record_advocate_revision trigger (security.sql) on each insert or update of
+// app.advocate_profiles, whoever makes it, and append-only: it shows exactly what
+// an advocate submitted and every later correction by an admin.
+export const advocateProfileRevisions = appSchema.table(
+  "advocate_profile_revisions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // 1 = the advocate's own submission; +1 for every later change.
+    version: integer().notNull(),
+    // submitted | edited | preferences | verified | rejected | reset
+    change: text().notNull(),
+    actorId: text(),
+    // advocate | admin | system
+    actorRole: text().notNull(),
+    changedFields: text().array().notNull().default(sql`'{}'::text[]`),
+    // The whole profile row after this change.
+    snapshot: jsonb().notNull(),
+    note: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique().on(t.userId, t.version),
+    index().on(t.userId, t.createdAt),
+    check("advocate_profile_revisions_change_ck", oneOf(t.change, E.ADVOCATE_REVISION_CHANGES)),
+    check("advocate_profile_revisions_actor_ck", oneOf(t.actorRole, E.ADVOCATE_REVISION_ACTORS)),
+  ],
+);
+
 export const matters = appSchema.table(
   "matters",
   {

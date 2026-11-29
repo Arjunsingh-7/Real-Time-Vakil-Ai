@@ -8,6 +8,7 @@
 // Markup reference: src/lib/drafting/markup.ts. Placeholders: src/lib/drafting/fill.ts.
 
 import type { DraftTemplate, FieldOption, TemplateField } from "./types";
+import { generalTemplates } from "./catalog-general";
 
 /* ----------------------------- shared fields ----------------------------- */
 
@@ -2024,6 +2025,7 @@ export const templateCatalog: DraftTemplate[] = [
   rti,
   poa,
   will,
+  ...generalTemplates,
 ];
 
 const bySlug = new Map(templateCatalog.map((t) => [t.slug, t]));

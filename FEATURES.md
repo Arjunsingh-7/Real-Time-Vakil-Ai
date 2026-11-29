@@ -80,10 +80,11 @@
 - Case files with client (linked to the clients register), opposing party, court, case number, **CNR**, and **offence date** (decides IPC vs BNS automatically).
 - Hearings, tasks, conversations, drafts and documents for the matter on one page; "Ask AI about this matter" searches the matter's documents.
 
-## Advocates and companies
+## Advocates
 - **Verified advocate directory** (enrolment number + State Bar Council checked by an admin), unranked, BCI Rule 36 notice.
+- **Verification details are submitted once.** Afterwards the advocate can only switch "list me" and "accept consultations"; every other correction is made by an admin from Admin → Advocate verification → Details & history, with a reason. Every version is kept (append-only `app.advocate_profile_revisions`, written by a database trigger), and the database itself refuses the advocate's own edits. Advocates see "Contact support team at help@vaakil.com".
 - Consultation requests and an advocate inbox (accept / decline / close).
-- Company search from the search.vaakil.com directory, hiding the fabricated "director" entries (needs the read-only key).
+- "Company search" in the menu opens search.vaakil.com (a separate site) in a new tab.
 
 ## Account, billing and privacy
 - Email + password sign-up, **Continue with Google** (when a Google OAuth client is configured), **two-factor login** (authenticator app + backup codes), active sessions with sign-out.

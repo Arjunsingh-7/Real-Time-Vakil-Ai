@@ -10,6 +10,9 @@ export const DRAFT_STATUSES = ["draft", "final"] as const;
 export const CHAT_MODES = ["research", "draft", "explain", "general"] as const;
 export const CONSULTATION_STATUSES = ["requested", "accepted", "declined", "closed"] as const;
 export const VERIFICATION_STATUSES = ["pending", "verified", "rejected"] as const;
+// Kinds of change recorded in app.advocate_profile_revisions (written by a trigger).
+export const ADVOCATE_REVISION_CHANGES = ["submitted", "edited", "preferences", "verified", "rejected", "reset"] as const;
+export const ADVOCATE_REVISION_ACTORS = ["advocate", "admin", "system"] as const;
 export const PROMPT_VISIBILITIES = ["private", "public"] as const;
 
 export const CLIENT_KINDS = ["individual", "business"] as const;

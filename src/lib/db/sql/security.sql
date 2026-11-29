@@ -7,8 +7,8 @@
 --   * Server-only service code (auth, webhooks, admin, e-sign signer portal) runs
 --     as the owner and performs explicit authorization checks before every write.
 --   * Legal records are append-only: audit.events, esign.events,
---     app.draft_versions and corpus.section_revisions reject UPDATE and direct
---     DELETE via triggers.
+--     app.draft_versions, corpus.section_revisions and
+--     app.advocate_profile_revisions reject UPDATE and direct DELETE via triggers.
 --   * Rows can only reference rows of the same owner (app.assert_same_owner).
 --   * Text "enum" columns are guarded by CHECK constraints (schema/enums.ts).
 
@@ -43,13 +43,15 @@ grant select, insert, update, delete on
   to app_user;
 grant select, insert on app.draft_versions to app_user;
 grant select on app.templates to app_user;
--- Advocate profiles: column-level UPDATE so verification fields can never be
--- changed by app_user (a table-wide grant would cover every column).
+-- Advocate profiles: submitted once. app_user may insert its own profile and later
+-- change only its directory preferences; the identity details (name, enrolment,
+-- Bar Council, courts, bio...) and the verification fields are changed only by an
+-- admin on the owner connection. Every change is versioned in
+-- app.advocate_profile_revisions by a trigger (below). Revoking UPDATE on the
+-- table also removes any older, wider column grants, so this is safe to re-run.
 revoke update on app.advocate_profiles from app_user;
 grant select, insert on app.advocate_profiles to app_user;
-grant update (display_name, enrolment_no, state_bar_council, enrolment_year, practice_areas, courts,
-  languages, city, state, bio, is_listed, accepts_consultations, updated_at)
-  on app.advocate_profiles to app_user;
+grant update (is_listed, accepts_consultations, updated_at) on app.advocate_profiles to app_user;
 grant select, insert, update on app.consultations to app_user;
 grant select, insert, update, delete on ai.prompts, ai.assistants to app_user;
 grant select on ai.usage_ledger to app_user;
@@ -62,7 +64,8 @@ grant select on all tables in schema corpus to app_user;
 
 -- Never readable by app_user
 revoke all on app.user, app.session, app.account, app.verification, app.two_factor,
-  app.outbox, app.rate_limits, app.auth_rate_limit, ai.settings, esign.otp_codes, billing.webhook_events
+  app.outbox, app.rate_limits, app.auth_rate_limit, ai.settings, esign.otp_codes, billing.webhook_events,
+  app.advocate_profile_revisions
   from app_user;
 
 -- ---------------------------------------------------------------------------
@@ -233,7 +236,7 @@ create or replace function audit.block_mutation() returns trigger
   language plpgsql as $$
 begin
   -- Allow rows to disappear only through a cascading parent delete (depth > 1).
-  if tg_op = 'DELETE' and pg_trigger_depth() > 1 and tg_table_name = 'draft_versions' then
+  if tg_op = 'DELETE' and pg_trigger_depth() > 1 and tg_table_name in ('draft_versions', 'advocate_profile_revisions') then
     return old;
   end if;
   raise exception 'append-only table %.%: % is not allowed', tg_table_schema, tg_table_name, tg_op
@@ -252,6 +255,57 @@ create trigger append_only before update or delete on esign.events
 drop trigger if exists append_only on app.draft_versions;
 create trigger append_only before update or delete on app.draft_versions
   for each row execute function audit.block_mutation();
+
+-- Advocate verification history: every version is kept (deleted only with the account).
+drop trigger if exists append_only on app.advocate_profile_revisions;
+create trigger append_only before update or delete on app.advocate_profile_revisions
+  for each row execute function audit.block_mutation();
+
+-- Records a new version of an advocate profile after every insert or real change,
+-- whichever connection made it. Admin code sets app.actor_id / app.actor_role /
+-- app.change_note for the transaction; an advocate's own change runs as app_user.
+-- SECURITY DEFINER: app_user has no privileges on the revisions table itself.
+create or replace function app.record_advocate_revision() returns trigger
+  language plpgsql security definer set search_path = pg_catalog, app as $$
+declare
+  changed text[] := '{}';
+  kind text;
+  actor text := coalesce(nullif(current_setting('app.actor_id', true), ''), app.current_user_id());
+  actor_role text := nullif(current_setting('app.actor_role', true), '');
+  next_version integer;
+begin
+  if tg_op = 'INSERT' then
+    kind := 'submitted';
+  else
+    select coalesce(array_agg(n.key order by n.key), '{}') into changed
+      from jsonb_each(to_jsonb(new)) n join jsonb_each(to_jsonb(old)) o using (key)
+     where n.value is distinct from o.value and n.key <> 'updated_at';
+    if cardinality(changed) = 0 then
+      return null;
+    end if;
+    if new.verification_status is distinct from old.verification_status then
+      kind := case new.verification_status when 'verified' then 'verified' when 'rejected' then 'rejected' else 'reset' end;
+    elsif changed <@ array['is_listed', 'accepts_consultations'] then
+      kind := 'preferences';
+    else
+      kind := 'edited';
+    end if;
+  end if;
+  if actor_role is null then
+    actor_role := case when current_setting('role', true) = 'app_user' then 'advocate' else 'system' end;
+  end if;
+  select coalesce(max(version), 0) + 1 into next_version
+    from app.advocate_profile_revisions where user_id = new.user_id;
+  insert into app.advocate_profile_revisions (user_id, version, change, actor_id, actor_role, changed_fields, snapshot, note)
+  values (new.user_id, next_version, kind, actor, actor_role, changed, to_jsonb(new),
+          nullif(current_setting('app.change_note', true), ''));
+  return null;
+end
+$$;
+
+drop trigger if exists record_revision on app.advocate_profiles;
+create trigger record_revision after insert or update on app.advocate_profiles
+  for each row execute function app.record_advocate_revision();
 
 -- The history of every statute change is kept for good.
 drop trigger if exists append_only on corpus.section_revisions;

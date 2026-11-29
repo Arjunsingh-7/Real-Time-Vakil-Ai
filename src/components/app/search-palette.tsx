@@ -69,14 +69,16 @@ function Palette({ onClose }: { onClose: () => void }) {
     const screens = allNav
       .filter((n) => !term || n.label.toLowerCase().includes(term))
       .slice(0, term ? 4 : 8)
-      .map((n) => ({ group: "Go to", title: n.label, detail: "Screen", href: n.href, icon: n.icon }));
+      .map((n) => ({ group: "Go to", title: n.label, detail: n.external ? "Opens search.vaakil.com" : "Screen", href: n.href, icon: n.icon }));
     const found = term.length >= 2 ? hits.map((h) => ({ ...h, icon: groupIcons[h.group] ?? Search })) : [];
     return [...screens, ...found];
   }, [q, hits]);
 
   const go = (href: string) => {
     onClose();
-    router.push(href);
+    // Other Vaakil sites (e.g. the company directory) open in a new tab.
+    if (/^https?:\/\//.test(href)) window.open(href, "_blank", "noopener,noreferrer");
+    else router.push(href);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {

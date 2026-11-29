@@ -5,33 +5,54 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { Badge } from "@/components/ui/display";
 import { Input } from "@/components/ui/form";
+import { Tabs } from "@/components/ui/overlay";
+import { templateGroupOf, templateGroups, type TemplateCategory } from "@/lib/drafting/types";
 import { cn } from "@/lib/utils";
 
 export type PublicTemplateCard = {
   slug: string;
   title: string;
   titleHi: string;
-  category: string;
+  category: TemplateCategory;
   summary: string;
   lawRefs: string[];
   hasHindi: boolean;
 };
 
-/** Search and category filter over the static template list (all cards are in the HTML for crawlers). */
-export function PublicTemplateBrowser({ templates, categories }: { templates: PublicTemplateCard[]; categories: string[] }) {
+/**
+ * Tabs (business & everyday / court & disputes), category chips and search over
+ * the static template list. Every card stays in the HTML for crawlers.
+ */
+export function PublicTemplateBrowser({ templates, categories }: { templates: PublicTemplateCard[]; categories: TemplateCategory[] }) {
   const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<string>("all");
   const [category, setCategory] = useState("All");
+  const groupTabs = useMemo(
+    () => [
+      { value: "all", label: `All (${templates.length})` },
+      ...templateGroups.map((g) => ({ value: g.id, label: `${g.label} (${templates.filter((t) => templateGroupOf(t.category) === g.id).length})` })),
+    ],
+    [templates],
+  );
+  const shownCategories = categories.filter((c) => group === "all" || templateGroupOf(c) === group);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
+    if (q) return templates.filter((t) => [t.title, t.titleHi, t.summary, t.category, ...t.lawRefs].some((s) => s.toLowerCase().includes(q)));
     return templates.filter(
-      (t) =>
-        (category === "All" || t.category === category) &&
-        (!q || [t.title, t.titleHi, t.summary, t.category, ...t.lawRefs].some((s) => s.toLowerCase().includes(q))),
+      (t) => (group === "all" || templateGroupOf(t.category) === group) && (category === "All" || t.category === category),
     );
-  }, [templates, query, category]);
+  }, [templates, query, category, group]);
 
   return (
     <div className="space-y-6">
+      <Tabs
+        tabs={groupTabs}
+        value={group}
+        onChange={(v) => {
+          setGroup(v);
+          setCategory("All");
+        }}
+      />
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="relative w-full md:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
@@ -48,7 +69,7 @@ export function PublicTemplateBrowser({ templates, categories }: { templates: Pu
           />
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
-          {["All", ...categories].map((c) => (
+          {["All", ...shownCategories].map((c) => (
             <button
               key={c}
               type="button"

@@ -33,19 +33,35 @@ export type TemplateField = {
 };
 
 export const templateCategories = [
+  "Business & startups",
+  "Contracts",
+  "Property",
+  "Employment",
+  "Personal",
+  "Affidavits",
+  "Wills & POA",
   "Notices",
   "Criminal",
   "Family",
   "Consumer",
-  "Property",
-  "Contracts",
-  "Employment",
-  "Affidavits",
   "RTI",
-  "Wills & POA",
 ] as const;
 
 export type TemplateCategory = (typeof templateCategories)[number];
+
+/** Top-level tabs over the categories: everyday documents first, then court work. */
+export const templateGroups: { id: "everyday" | "court"; label: string; categories: readonly TemplateCategory[] }[] = [
+  {
+    id: "everyday",
+    label: "Business & everyday",
+    categories: ["Business & startups", "Contracts", "Property", "Employment", "Personal", "Affidavits", "Wills & POA"],
+  },
+  { id: "court", label: "Court & disputes", categories: ["Notices", "Criminal", "Family", "Consumer", "RTI"] },
+];
+
+export function templateGroupOf(category: TemplateCategory): "everyday" | "court" {
+  return templateGroups.find((g) => g.categories.includes(category))?.id ?? "everyday";
+}
 
 export type DraftTemplate = {
   slug: string;

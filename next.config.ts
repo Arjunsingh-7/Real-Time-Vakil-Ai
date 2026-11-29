@@ -29,12 +29,14 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
+    value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
 const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
   poweredByHeader: false,
   // PGlite ships WASM + data files that must be loaded from node_modules at runtime.
   serverExternalPackages: ["@electric-sql/pglite", "unpdf", "mammoth"],
@@ -45,6 +47,13 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  // The company directory moved out of the workspace: it is search.vaakil.com.
+  async redirects() {
+    return [
+      { source: "/app/companies", destination: "https://search.vaakil.com", permanent: false },
+      { source: "/app/companies/:path*", destination: "https://search.vaakil.com", permanent: false },
+    ];
   },
   async headers() {
     // PDF responses need the browser's built-in viewer, which the site-wide CSP blocks.

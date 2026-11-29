@@ -62,7 +62,6 @@ Never share `.env.local` or upload it anywhere: it holds your secrets.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Shows "Continue with Google" on the sign-in and sign-up pages (see below) |
 | `CGPEY_MERCHANT_ID`, `CGPEY_API_KEY`, `CGPEY_API_SECRET`, `CGPEY_WEBHOOK_SECRET` | Online payments and the KYC tester (admin) |
 | `ESIGN_PROVIDER`, `ESIGN_API_KEY`, `ESIGN_WEBHOOK_SECRET` | Aadhaar eSign through a licensed provider (Leegality, Digio…) |
-| `DIRECTORY_SUPABASE_URL`, `DIRECTORY_SUPABASE_KEY` | The search.vaakil.com company directory (read-only key) |
 | `CRON_SECRET` | Protects the scheduled updates check when hosted (e.g. Vercel Cron) |
 | `EXTRA_UPDATE_FEEDS` | Extra RSS feeds for legal updates, comma-separated |
 

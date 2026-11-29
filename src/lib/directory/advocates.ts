@@ -2,8 +2,7 @@ import "server-only";
 import { and, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db, withUser } from "@/lib/db";
-import { advocateProfiles, user as userTable } from "@/lib/db/schema";
-import { appendAudit } from "@/lib/audit";
+import { advocateProfiles } from "@/lib/db/schema";
 
 export const PUBLIC_ADVOCATES_TAG = "public-advocates";
 
@@ -118,31 +117,4 @@ export async function publicListedAdvocates(): Promise<ListedAdvocate[]> {
     .orderBy(asc(sql`lower(${advocateProfiles.displayName})`), asc(advocateProfiles.userId))
     .limit(500);
   return rows as ListedAdvocate[];
-}
-
-/**
- * Service action (owner connection). It can only move a profile back to `pending`
- * and clear the reviewer fields; it can never verify. Used when an advocate changes
- * the enrolment number or State Bar Council after review, or resubmits after a
- * rejection. The 'advocate' role granted on approval is withdrawn until re-review.
- */
-export async function resetAdvocateVerificationToPending(userId: string, reason: "enrolment_changed" | "resubmitted") {
-  const [row] = await db
-    .update(advocateProfiles)
-    .set({ verificationStatus: "pending", verifiedBy: null, verifiedAt: null, rejectionReason: null, updatedAt: new Date() })
-    .where(eq(advocateProfiles.userId, userId))
-    .returning({ userId: advocateProfiles.userId });
-  if (!row) return false;
-  await db
-    .update(userTable)
-    .set({ role: "user", updatedAt: new Date() })
-    .where(and(eq(userTable.id, userId), eq(userTable.role, "advocate")));
-  await appendAudit({
-    action: "advocate.verification_reset",
-    actorId: userId,
-    entityType: "advocate_profile",
-    entityId: userId,
-    data: { reason },
-  });
-  return true;
 }

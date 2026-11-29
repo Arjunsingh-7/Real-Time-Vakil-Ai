@@ -50,6 +50,13 @@
       "when": 1793771599611,
       "tag": "0006_esign_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795930661006,
+      "tag": "0007_advocate_revisions",
+      "breakpoints": true
     }
   ]
 }

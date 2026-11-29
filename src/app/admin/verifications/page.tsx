@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
-import { AlertTriangle, BadgeCheck } from "lucide-react";
+import { and, asc, count, desc, eq, inArray, max, sql } from "drizzle-orm";
+import { AlertTriangle, BadgeCheck, History } from "lucide-react";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
-import { advocateProfiles, user as userTable } from "@/lib/db/schema";
+import { advocateProfileRevisions, advocateProfiles, user as userTable } from "@/lib/db/schema";
+import { Button } from "@/components/ui/button";
 import { Alert, Badge, EmptyState, PageHeader } from "@/components/ui/display";
 import { VerificationActions } from "@/components/admin/verification-actions";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
@@ -74,6 +75,15 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
     : [];
   const dupeKey = new Map(dupes.map((d) => [`${d.enrolmentNo}|${d.council}`, Number(d.n)]));
 
+  const versionRows = rows.length
+    ? await db
+        .select({ userId: advocateProfileRevisions.userId, v: max(advocateProfileRevisions.version) })
+        .from(advocateProfileRevisions)
+        .where(inArray(advocateProfileRevisions.userId, rows.map((r) => r.userId)))
+        .groupBy(advocateProfileRevisions.userId)
+    : [];
+  const versions = new Map(versionRows.map((v) => [v.userId, Number(v.v ?? 0)]));
+
   const reviewerIds = [...new Set(rows.map((r) => r.verifiedBy).filter((v): v is string => Boolean(v)))];
   const reviewers = reviewerIds.length
     ? await db.select({ id: userTable.id, name: userTable.name }).from(userTable).where(and(inArray(userTable.id, reviewerIds)))
@@ -84,7 +94,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
     <div className="space-y-6">
       <PageHeader
         title="Advocate verification"
-        description="Check each enrolment number and name against the State Bar Council roll before approving. Every decision is audited and emailed to the advocate."
+        description="Check each enrolment number and name against the State Bar Council roll before approving. Advocates submit their details once; only admins can correct them, and every version is kept."
       />
 
       <nav aria-label="Verification status" className="flex gap-1 overflow-x-auto rounded-lg bg-surface-2 p-1 sm:w-fit">
@@ -120,9 +130,14 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
                       {r.emailVerified ? <Badge tone="success">email verified</Badge> : <Badge tone="warning">email unverified</Badge>}
                     </p>
                   </div>
-                  {status !== "rejected" ? (
-                    <VerificationActions userId={r.userId} name={r.displayName} mode={status === "pending" ? "pending" : "verified"} />
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button asChild size="sm" variant="ghost">
+                      <Link href={`/admin/verifications/${r.userId}`}>
+                        <History /> Details & history{versions.get(r.userId) ? ` (v${versions.get(r.userId)})` : ""}
+                      </Link>
+                    </Button>
+                    <VerificationActions userId={r.userId} name={r.displayName} mode={status} />
+                  </div>
                 </div>
 
                 {dupeCount ? (

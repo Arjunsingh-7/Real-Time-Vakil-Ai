@@ -2,14 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
-import { saveAdvocateProfile, type AdvocateProfileInput } from "@/app/app/settings/advocate/actions";
+import { saveAdvocatePreferences, saveAdvocateProfile } from "@/app/app/settings/advocate/actions";
+import { adminUpdateAdvocateProfile } from "@/app/admin/verifications/actions";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/display";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { Switch } from "@/components/ui/overlay";
+import { useConfirm } from "@/components/ui/confirm";
+import type { AdvocateProfileInput } from "@/lib/directory/advocate-profile";
 import { INDIAN_STATES, LANGUAGES, PRACTICE_AREAS, STATE_BAR_COUNCILS } from "@/lib/directory/constants";
+import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export type AdvocateFormDefaults = {
@@ -83,8 +87,16 @@ function ChipGroup({
   );
 }
 
-export function AdvocateForm({ defaults, status }: { defaults: AdvocateFormDefaults | null; status: string | null }) {
+type AdvocateFormProps =
+  /** The advocate's one-time submission. */
+  | { mode: "submit" }
+  /** An admin correcting a submitted profile (a reason is required and versioned). */
+  | { mode: "admin"; userId: string; defaults: AdvocateFormDefaults; status: string; onSaved?: () => void };
+
+export function AdvocateForm(props: AdvocateFormProps) {
   const router = useRouter();
+  const confirm = useConfirm();
+  const defaults = props.mode === "admin" ? props.defaults : null;
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [areas, setAreas] = useState<string[]>(defaults?.practiceAreas ?? []);
@@ -95,11 +107,11 @@ export function AdvocateForm({ defaults, status }: { defaults: AdvocateFormDefau
   const [council, setCouncil] = useState(defaults?.stateBarCouncil ?? "");
 
   const identityChanged =
-    status === "verified" &&
-    defaults !== null &&
-    (enrolmentNo.trim().toUpperCase() !== defaults.enrolmentNo || council !== defaults.stateBarCouncil);
+    props.mode === "admin" &&
+    props.status === "verified" &&
+    (enrolmentNo.trim().toUpperCase() !== props.defaults.enrolmentNo || council !== props.defaults.stateBarCouncil);
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const yearRaw = String(fd.get("enrolmentYear") ?? "").trim();
@@ -120,17 +132,27 @@ export function AdvocateForm({ defaults, status }: { defaults: AdvocateFormDefau
       isListed,
       acceptsConsultations: accepts,
     };
+    const reason = String(fd.get("reason") ?? "");
+
+    if (
+      props.mode === "submit" &&
+      !(await confirm({
+        title: "Submit these details for verification?",
+        description: `You can submit them only once. After this you cannot edit them yourself; to correct anything, write to ${site.supportEmail}.`,
+        confirmLabel: "Submit",
+      }))
+    )
+      return;
+
     start(async () => {
-      const res = await saveAdvocateProfile(input);
+      const res =
+        props.mode === "admin"
+          ? await adminUpdateAdvocateProfile({ userId: props.userId, reason, profile: input })
+          : await saveAdvocateProfile(input);
       if (res.ok) {
         setErrors({});
-        toast.success(
-          res.data.reset
-            ? "Saved. Your profile is back in the review queue."
-            : defaults
-              ? "Profile saved."
-              : "Application submitted. We will email you once it is reviewed.",
-        );
+        toast.success(props.mode === "admin" ? "Correction saved. A new version is in the history." : "Application submitted. We will email you once it is reviewed.");
+        if (props.mode === "admin") props.onSaved?.();
         router.refresh();
       } else {
         setErrors(res.fieldErrors ?? {});
@@ -141,6 +163,17 @@ export function AdvocateForm({ defaults, status }: { defaults: AdvocateFormDefau
 
   return (
     <form onSubmit={onSubmit} className="grid gap-6" noValidate>
+      {props.mode === "submit" ? (
+        <Alert tone="warning" title="You can submit these details only once">
+          <span className="inline-flex items-start gap-1.5">
+            <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              Check every detail against your Bar Council ID card. After you submit, the details are locked so they cannot be changed to mislead
+              clients. Only our support team can correct them: <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.
+            </span>
+          </span>
+        </Alert>
+      ) : null}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Name on the roll" htmlFor="displayName" error={errors.displayName} required>
           <Input id="displayName" name="displayName" defaultValue={defaults?.displayName ?? ""} maxLength={100} required autoComplete="name" />
@@ -183,9 +216,9 @@ export function AdvocateForm({ defaults, status }: { defaults: AdvocateFormDefau
       </div>
 
       {identityChanged ? (
-        <Alert tone="warning" title="This sends your profile back for review">
-          You are changing your enrolment number or State Bar Council. Your verified badge and directory listing are paused
-          until an administrator checks the new details.
+        <Alert tone="warning" title="You are changing a verified advocate's enrolment details">
+          Check the new enrolment number and Bar Council against the roll before saving. The advocate stays verified; revoke the
+          verification if the new details do not match.
         </Alert>
       ) : null}
 
@@ -222,6 +255,49 @@ export function AdvocateForm({ defaults, status }: { defaults: AdvocateFormDefau
             <p id="listed-label" className="text-sm font-medium text-ink">
               List me in the advocate directory
             </p>
+            <p className="text-sm text-muted">Only after verification. Shown alphabetically, never ranked or promoted. You can change this later.</p>
+          </div>
+          <Switch checked={isListed} onChange={setIsListed} label="List me in the advocate directory" />
+        </div>
+        <div className="flex items-start justify-between gap-4 border-t border-border pt-3">
+          <div>
+            <p className="text-sm font-medium text-ink">Accept consultation requests</p>
+            <p className="text-sm text-muted">Signed-in users can send you a request; you choose whether to accept. You can change this later.</p>
+          </div>
+          <Switch checked={accepts} onChange={setAccepts} label="Accept consultation requests" />
+        </div>
+      </div>
+
+      {props.mode === "admin" ? (
+        <Field label="Reason for this correction" htmlFor="reason" error={errors.reason} required hint="Kept with this version in the history, e.g. Advocate emailed a copy of the ID card showing the correct enrolment number.">
+          <Textarea id="reason" name="reason" rows={3} maxLength={500} required />
+        </Field>
+      ) : null}
+
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : null}
+          {props.mode === "admin" ? "Save correction" : "Submit for verification"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** After submission: the only settings an advocate can still change themselves. */
+export function AdvocatePreferences({ isListed: listed0, acceptsConsultations: accepts0 }: { isListed: boolean; acceptsConsultations: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [isListed, setIsListed] = useState(listed0);
+  const [accepts, setAccepts] = useState(accepts0);
+  const dirty = isListed !== listed0 || accepts !== accepts0;
+
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-3 rounded-lg border border-border p-4">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-ink">List me in the advocate directory</p>
             <p className="text-sm text-muted">Only after verification. Shown alphabetically, never ranked or promoted.</p>
           </div>
           <Switch checked={isListed} onChange={setIsListed} label="List me in the advocate directory" />
@@ -234,13 +310,23 @@ export function AdvocateForm({ defaults, status }: { defaults: AdvocateFormDefau
           <Switch checked={accepts} onChange={setAccepts} label="Accept consultation requests" />
         </div>
       </div>
-
       <div className="flex justify-end">
-        <Button type="submit" disabled={pending}>
+        <Button
+          disabled={pending || !dirty}
+          onClick={() =>
+            start(async () => {
+              const res = await saveAdvocatePreferences({ isListed, acceptsConsultations: accepts });
+              if (res.ok) {
+                toast.success("Preferences saved.");
+                router.refresh();
+              } else toast.error(res.error);
+            })
+          }
+        >
           {pending ? <Loader2 className="animate-spin" /> : null}
-          {defaults ? (status === "rejected" ? "Resubmit for review" : "Save profile") : "Submit for verification"}
+          Save preferences
         </Button>
       </div>
-    </form>
+    </div>
   );
 }

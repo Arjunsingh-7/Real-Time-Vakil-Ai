@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { LayoutGrid, Search, ShieldCheck } from "lucide-react";
+import { ExternalLink, LayoutGrid, Search, ShieldCheck } from "lucide-react";
 import { Logo, LogoMark, Wordmark } from "@/components/brand";
 import { IconTile } from "@/components/ui/display";
 import { Sheet } from "@/components/ui/overlay";
@@ -22,11 +22,17 @@ import { askAi, isActive, mobileTabsLeft, mobileTabsRight, navGroups, settings, 
    the fallback is the same navigation without a highlight.
    ------------------------------------------------------------------------- */
 
+/** In-app destinations use Link; other Vaakil sites (item.external) open in a new tab. */
+function NavAnchor({ item, ...rest }: { item: NavItem } & Omit<React.ComponentProps<"a">, "href">) {
+  if (item.external) return <a href={item.href} target="_blank" rel="noopener noreferrer" {...rest} />;
+  return <Link href={item.href} {...rest} />;
+}
+
 function SideLink({ item, pathname, rail }: { item: NavItem; pathname: string; rail: boolean }) {
   const active = isActive(pathname, item.href);
   return (
-    <Link
-      href={item.href}
+    <NavAnchor
+      item={item}
       aria-current={active ? "page" : undefined}
       title={rail ? item.label : undefined}
       className={cn(
@@ -40,7 +46,8 @@ function SideLink({ item, pathname, rail }: { item: NavItem; pathname: string; r
       ) : null}
       <item.icon className={cn("shrink-0", rail ? "size-5" : "size-[18px]", active ? "text-gold-bright" : "text-on-brand-muted group-hover:text-on-brand")} />
       <span className={cn(rail && "max-w-full truncate")}>{rail ? item.short ?? item.label : item.label}</span>
-    </Link>
+      {item.external && !rail ? <ExternalLink className="ml-auto size-3.5 opacity-60" aria-label="(opens in a new tab)" /> : null}
+    </NavAnchor>
   );
 }
 
@@ -163,10 +170,13 @@ function ServicesSheet({ open, onClose, onSearch }: { open: boolean; onClose: ()
             <p className="mb-2 px-1 text-[11px] font-bold tracking-[0.14em] text-muted uppercase">{g.label}</p>
             <div className="grid grid-cols-4 gap-y-3">
               {g.items.map((i) => (
-                <Link key={i.href} href={i.href} onClick={onClose} className="pressable flex flex-col items-center gap-1.5 rounded-md px-1 py-1 text-center">
+                <NavAnchor key={i.href} item={i} onClick={onClose} className="pressable flex flex-col items-center gap-1.5 rounded-md px-1 py-1 text-center">
                   <IconTile icon={i.icon} tone={i.tone} />
-                  <span className="text-[11.5px] leading-tight font-semibold text-ink-2">{i.short ?? i.label}</span>
-                </Link>
+                  <span className="text-[11.5px] leading-tight font-semibold text-ink-2">
+                    {i.short ?? i.label}
+                    {i.external ? <ExternalLink className="ml-0.5 inline size-3 align-[-1px] opacity-60" aria-label="(opens in a new tab)" /> : null}
+                  </span>
+                </NavAnchor>
               ))}
             </div>
           </section>

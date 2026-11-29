@@ -27,7 +27,44 @@ import { AppPhone } from "@/components/marketing/app-phone";
 import { Button } from "@/components/ui/button";
 import { Badge, IconTile, type TileTone } from "@/components/ui/display";
 import { JsonLd } from "@/components/json-ld";
+import { FaqSection, faqJsonLd, type FaqItem } from "@/components/calculators/public-sections";
 import { site } from "@/lib/site";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+// Short, direct answers: shown on the page and published as FAQPage data, so
+// search and answer engines can quote them. Keep both identical.
+const homeFaqs: FaqItem[] = [
+  {
+    q: "What is Vaakil AI?",
+    a: "Vaakil AI is a legal workspace for Indian advocates. It searches bare acts and decided cases, drafts court and contract documents in English and Hindi, keeps a case diary and fee book, and collects multi-party e-signatures. AI answers show their sources, and citations are checked against the stored text.",
+  },
+  {
+    q: "Does Vaakil AI give legal advice?",
+    a: "No. Vaakil AI provides legal information and drafting assistance for advocates. It is not a law firm. Verify every citation before relying on it, and consult an enrolled advocate for advice on a matter.",
+  },
+  {
+    q: "Does it cover the BNS, BNSS and BSA?",
+    a: "Yes. The bare acts include the Bharatiya Nyaya Sanhita, the Bharatiya Nagarik Suraksha Sanhita and the Bharatiya Sakshya Adhiniyam, and the IPC to BNS converter picks the law by offence date, because offences committed before 1 July 2024 remain under the IPC.",
+  },
+  {
+    q: "Which documents can I draft?",
+    a: "Court work such as Section 138 cheque bounce notices, bail applications under the BNSS, consumer complaints and RTI applications, and everyday documents such as rent agreements, NDAs, founders' agreements, partnership deeds, loan agreements and affidavits. Drafts export to Word.",
+  },
+  {
+    q: "How is client data protected?",
+    a: "Row-level security in the database keeps each advocate's matters and documents to that account, two-factor sign-in is available, and audit and e-sign records are append-only and hash-chained so changes show.",
+  },
+  {
+    q: "How are advocates in the directory verified?",
+    a: "An administrator checks each enrolment number and name against the State Bar Council roll before approving. Advocates submit their details once; corrections go through the support team, and every version is kept.",
+  },
+  {
+    q: "Is Vaakil AI free?",
+    a: "You can start free without a card. Advocate Pro adds unlimited questions under a fair-use policy.",
+  },
+];
 
 const featureGroups: { title: string; items: { icon: LucideIcon; tone: TileTone; title: string; body: string }[] }[] = [
   {
@@ -104,7 +141,25 @@ export default function HomePage() {
             "@type": "Organization",
             name: "Vaakil.com",
             url: site.parentSite,
+            logo: `${site.url}/icon/512`,
+            sameAs: [site.parentSite, site.companySearchUrl],
+            contactPoint: {
+              "@type": "ContactPoint",
+              contactType: "customer support",
+              email: site.supportEmail,
+              areaServed: "IN",
+              availableLanguage: ["English", "Hindi"],
+            },
           },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: site.name,
+            url: site.url,
+            inLanguage: ["en-IN", "hi-IN"],
+            publisher: { "@type": "Organization", name: "Vaakil.com", url: site.parentSite },
+          },
+          faqJsonLd(homeFaqs),
         ]}
       />
 
@@ -272,6 +327,13 @@ export default function HomePage() {
           <Link href="/security" className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-gold-bright hover:underline">
             Read how security works <ArrowRight className="size-4" />
           </Link>
+        </div>
+      </section>
+
+      {/* FAQ: plain answers for people and answer engines */}
+      <section className="pt-16 sm:pt-24">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6">
+          <FaqSection items={homeFaqs} />
         </div>
       </section>
 

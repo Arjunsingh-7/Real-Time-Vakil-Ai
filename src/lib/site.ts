@@ -9,6 +9,8 @@ export const site = {
   disclaimer:
     "Vaakil AI provides legal information and drafting assistance. It is not a law firm and does not give legal advice. Verify every citation before relying on it, and consult an enrolled advocate for advice on your matter.",
   grievanceEmail: "grievance@vaakil.com",
-  supportEmail: "support@vaakil.com",
+  supportEmail: "help@vaakil.com",
   parentSite: "https://www.vaakil.com",
+  // Indian company directory: its own site and database, linked from the workspace.
+  companySearchUrl: "https://search.vaakil.com",
 };

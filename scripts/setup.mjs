@@ -65,7 +65,6 @@ if (!(await portOpen(PG_PORT))) {
     db.kill();
     process.exit(1);
   }
-  await new Promise((r) => setTimeout(r, 2500));
 }
 
 // 3. Migrate + seed

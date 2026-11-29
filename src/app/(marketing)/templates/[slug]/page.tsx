@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/display";
 import { DraftDocument } from "@/components/drafting/draft-document";
 import { ReviewBadge } from "@/components/drafting/review-badge";
+import { FaqSection, faqJsonLd, type FaqItem } from "@/components/calculators/public-sections";
+import type { DraftTemplate } from "@/lib/drafting/types";
 import { getTemplate, templateCatalog } from "@/lib/drafting/catalog";
 import { parseDraft, type Block } from "@/lib/drafting/markup";
 import { site } from "@/lib/site";
@@ -26,6 +28,31 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     alternates: { canonical: `/templates/${t.slug}` },
     openGraph: { title: `${title} · ${site.name}`, description: t.summary, url: `/templates/${t.slug}`, type: "article" },
   };
+}
+
+/** "Cheque bounce demand notice (...)" → "cheque bounce demand notice (...)"; keeps "RTI application", "NDA". */
+function inSentence(title: string) {
+  const first = title.split(/\s/)[0];
+  return /^[A-Z0-9]{2,}/.test(first) ? title : title.charAt(0).toLowerCase() + title.slice(1);
+}
+
+/** Questions answered from what the page already shows, for people and answer engines. */
+function templateFaqs(t: DraftTemplate): FaqItem[] {
+  const name = inSentence(t.title);
+  return [
+    { q: `When is the ${name} used?`, a: t.useWhen },
+    {
+      q: `Which laws apply to the ${name}?`,
+      a: t.lawRefs.length ? `${t.lawRefs.join("; ")}.` : "The general law of contract and notice; no specific statutory provision.",
+    },
+    {
+      q: `Can the ${name} be signed electronically?`,
+      a: t.esignAllowed
+        ? "Yes. It can be sent for electronic signature under the Information Technology Act, 2000."
+        : (t.esignNote ?? "No. It cannot be signed electronically."),
+    },
+    { q: `What should be checked before using the ${name}?`, a: t.checks.join(" ") },
+  ];
 }
 
 function blockLength(b: Block) {
@@ -57,19 +84,36 @@ export default async function TemplatePage({ params }: { params: Promise<{ slug:
     templateCatalog.filter((x) => x.slug !== t.slug && x.category !== t.category),
   ).slice(0, 4);
   const useHref = `/app/drafts/new?template=${encodeURIComponent(t.slug)}`;
+  const faqs = templateFaqs(t);
 
   return (
     <>
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: site.url },
-            { "@type": "ListItem", position: 2, name: "Templates", item: `${site.url}/templates` },
-            { "@type": "ListItem", position: 3, name: t.title, item: `${site.url}/templates/${t.slug}` },
-          ],
-        }}
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: site.url },
+              { "@type": "ListItem", position: 2, name: "Templates", item: `${site.url}/templates` },
+              { "@type": "ListItem", position: 3, name: t.title, item: `${site.url}/templates/${t.slug}` },
+            ],
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "DigitalDocument",
+            name: t.title,
+            alternateName: t.titleHi,
+            description: t.summary,
+            url: `${site.url}/templates/${t.slug}`,
+            inLanguage: t.bodyHi ? ["en-IN", "hi-IN"] : "en-IN",
+            genre: t.category,
+            about: t.lawRefs.map((r) => ({ "@type": "Legislation", name: r })),
+            isAccessibleForFree: true,
+            publisher: { "@type": "Organization", name: "Vaakil.com", url: site.parentSite },
+          },
+          faqJsonLd(faqs),
+        ]}
       />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted">
@@ -203,6 +247,10 @@ export default async function TemplatePage({ params }: { params: Promise<{ slug:
               </ul>
             </section>
           </aside>
+        </div>
+
+        <div className="mt-14">
+          <FaqSection items={faqs} />
         </div>
 
         {related.length ? (

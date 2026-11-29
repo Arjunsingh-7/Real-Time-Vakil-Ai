@@ -13,15 +13,9 @@ const optionalInt = (min: number, max: number) => z.preprocess(blank, z.coerce.n
 const optionalTier = z.preprocess(blank, z.enum(["fast", "standard", "pro"]).optional());
 const optionalEffort = z.preprocess(blank, z.enum(["low", "medium", "high", "xhigh", "max"]).optional());
 
-const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : undefined;
-
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  APP_URL: z.string().url().default(process.env.APP_URL || vercelUrl || "http://localhost:3000"),
+  APP_URL: z.string().url().default("http://localhost:3000"),
 
   // Database. Empty in local development: an embedded Postgres (PGlite) is used.
   DATABASE_URL: optional,
@@ -113,9 +107,6 @@ const schema = z.object({
   ESIGN_API_KEY: optional,
   ESIGN_WEBHOOK_SECRET: optional,
 
-  // Read-only access to the search.vaakil.com company directory (Supabase REST).
-  DIRECTORY_SUPABASE_URL: optional,
-  DIRECTORY_SUPABASE_KEY: optional,
 
   // Legal updates. CRON_SECRET guards /api/cron/updates (Vercel Cron sends it as a
   // Bearer token). EXTRA_UPDATE_FEEDS: comma-separated RSS/Atom URLs to watch as well.
@@ -156,6 +147,5 @@ export const features = {
   cgpeyKyc: Boolean(raw.CGPEY_MERCHANT_ID && raw.CGPEY_API_KEY && raw.CGPEY_API_SECRET),
   cgpeyPayments: Boolean(raw.CGPEY_API_KEY && raw.CGPEY_API_SECRET && raw.CGPEY_WEBHOOK_SECRET),
   aadhaarEsign: raw.ESIGN_PROVIDER !== "none" && Boolean(raw.ESIGN_API_KEY),
-  directory: Boolean(raw.DIRECTORY_SUPABASE_URL && raw.DIRECTORY_SUPABASE_KEY),
   updatesCron: Boolean(raw.CRON_SECRET),
 };

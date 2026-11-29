@@ -8,7 +8,8 @@ import { assistants, prompts } from "@/lib/db/schema";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/display";
 import { Button } from "@/components/ui/button";
 import { PromptManager } from "@/components/assistants/prompt-manager";
-import { cn, formatDate } from "@/lib/utils";
+import { AssistantsTabs } from "@/components/assistants/assistants-tabs";
+import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "My assistants" };
 
@@ -16,7 +17,11 @@ const tierLabel: Record<string, string> = { fast: "Fast", standard: "Standard", 
 
 export default async function AssistantsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/app/assistants");
-  const tab = (await searchParams).tab === "prompts" ? "prompts" : "assistants";
+  const sp = await searchParams;
+  // ?new=1 opens the New prompt form: the button links here, so it works even
+  // when tapped before the page's script has loaded.
+  const startNew = sp.new === "1";
+  const tab = sp.tab === "prompts" || startNew ? "prompts" : "assistants";
   const data = await withUser(user.id, async (tx) => ({
     assistants: await tx.select().from(assistants).orderBy(asc(assistants.name)),
     prompts: await tx
@@ -26,41 +31,17 @@ export default async function AssistantsPage({ searchParams }: { searchParams: P
       .orderBy(asc(prompts.category), asc(prompts.title)),
   }));
 
-  return (
-    <>
-      <PageHeader eyebrow="AI & research" icon={Bot}
-        title="My assistants"
-        description="Build your own assistants with standing instructions and knowledge files, and keep a library of prompts you reuse."
-        actions={
-          tab === "assistants" ? (
-            <Button asChild>
-              <Link href="/app/assistants/new">
-                <Plus /> New assistant
-              </Link>
-            </Button>
-          ) : null
-        }
-      />
-      <div role="tablist" className="mb-6 inline-flex rounded-lg bg-surface-2 p-1">
-        {[
-          { v: "assistants", label: "Assistants" },
-          { v: "prompts", label: "Prompts" },
-        ].map((t) => (
-          <Link
-            key={t.v}
-            role="tab"
-            aria-selected={tab === t.v}
-            href={t.v === "assistants" ? "/app/assistants" : "/app/assistants?tab=prompts"}
-            className={cn("rounded-md px-3 py-1.5 text-sm font-medium", tab === t.v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}
-          >
-            {t.label}
+  const assistantsPanel = (
+    <section aria-label="Your assistants">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="font-semibold text-ink">Your assistants</h2>
+        <Button asChild size="sm">
+          <Link href="/app/assistants/new">
+            <Plus /> New assistant
           </Link>
-        ))}
+        </Button>
       </div>
-
-      {tab === "prompts" ? (
-        <PromptManager prompts={data.prompts.map((p) => ({ ...p, mine: p.ownerId === user.id }))} />
-      ) : data.assistants.length === 0 ? (
+      {data.assistants.length === 0 ? (
         <EmptyState
           icon={Bot}
           title="No assistants yet"
@@ -74,7 +55,7 @@ export default async function AssistantsPage({ searchParams }: { searchParams: P
           }
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {data.assistants.map((a) => (
             <Link key={a.id} href={`/app/assistants/${a.id}`} className="group rounded-lg border border-border bg-surface p-4 shadow-sm transition-shadow hover:shadow-md">
               <div className="flex items-center gap-3">
@@ -95,6 +76,23 @@ export default async function AssistantsPage({ searchParams }: { searchParams: P
           ))}
         </div>
       )}
+    </section>
+  );
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="AI & research"
+        icon={Bot}
+        title="My assistants"
+        description="Build your own assistants with standing instructions and knowledge files, and keep a library of prompts you reuse."
+      />
+      <AssistantsTabs
+        initialTab={tab}
+        counts={{ assistants: data.assistants.length, prompts: data.prompts.length }}
+        assistantsPanel={assistantsPanel}
+        promptsPanel={<PromptManager startNew={startNew} prompts={data.prompts.map((p) => ({ ...p, mine: p.ownerId === user.id }))} />}
+      />
     </>
   );
 }

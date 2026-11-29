@@ -10,7 +10,7 @@ import { Field, Textarea } from "@/components/ui/form";
 import { Dialog } from "@/components/ui/overlay";
 import { useConfirm } from "@/components/ui/confirm";
 
-export function VerificationActions({ userId, name, mode }: { userId: string; name: string; mode: "pending" | "verified" }) {
+export function VerificationActions({ userId, name, mode }: { userId: string; name: string; mode: "pending" | "verified" | "rejected" }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
@@ -19,7 +19,7 @@ export function VerificationActions({ userId, name, mode }: { userId: string; na
 
   return (
     <div className="flex flex-wrap gap-2">
-      {mode === "pending" ? (
+      {mode !== "verified" ? (
         <Button
           size="sm"
           disabled={pending}
@@ -27,7 +27,10 @@ export function VerificationActions({ userId, name, mode }: { userId: string; na
             if (
               !(await confirm({
                 title: `Verify ${name}?`,
-                description: "Confirm you checked the enrolment number against the State Bar Council roll. The approval is recorded in the audit log.",
+                description:
+                  mode === "rejected"
+                    ? "This advocate was rejected earlier. Confirm the corrected details match the State Bar Council roll. The approval is recorded in the version history and audit log."
+                    : "Confirm you checked the enrolment number against the State Bar Council roll. The approval is recorded in the version history and audit log.",
                 confirmLabel: "Approve",
               }))
             )
@@ -44,14 +47,16 @@ export function VerificationActions({ userId, name, mode }: { userId: string; na
           {pending ? <Loader2 className="animate-spin" /> : <Check />} Approve
         </Button>
       ) : null}
-      <Button size="sm" variant="outline" disabled={pending} onClick={() => setOpen(true)}>
-        <X /> {mode === "pending" ? "Reject" : "Revoke verification"}
-      </Button>
+      {mode !== "rejected" ? (
+        <Button size="sm" variant="outline" disabled={pending} onClick={() => setOpen(true)}>
+          <X /> {mode === "pending" ? "Reject" : "Revoke verification"}
+        </Button>
+      ) : null}
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
         title={mode === "pending" ? `Reject ${name}` : `Revoke ${name}'s verification`}
-        description="The advocate is emailed this reason and can correct their details and resubmit."
+        description="The advocate is emailed this reason. They cannot edit their details themselves; they can write to support with proof, and an admin corrects them."
       >
         <form
           className="grid gap-4"

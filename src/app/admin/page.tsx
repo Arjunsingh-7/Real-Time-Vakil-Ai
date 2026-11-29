@@ -20,7 +20,6 @@ const integrations = [
   { key: "payments", label: "CGPEY payments", on: () => paymentsConfigured() },
   { key: "kyc", label: "CGPEY KYC", on: () => features.cgpeyKyc },
   { key: "esign", label: "Aadhaar eSign aggregator", on: () => features.aadhaarEsign },
-  { key: "directory", label: "Company directory", on: () => features.directory },
 ];
 
 export default async function AdminOverviewPage() {

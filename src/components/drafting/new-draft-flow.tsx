@@ -8,9 +8,9 @@ import { createBlankDraft } from "@/app/app/drafts/actions";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/display";
 import { Field, Input, Select } from "@/components/ui/form";
-import { Dialog } from "@/components/ui/overlay";
+import { Dialog, Tabs } from "@/components/ui/overlay";
 import type { MatterOption } from "@/lib/drafting/queries";
-import { templateCategories, type DraftLanguage, type TemplateSummary } from "@/lib/drafting/types";
+import { templateCategories, templateGroupOf, templateGroups, type DraftLanguage, type TemplateSummary } from "@/lib/drafting/types";
 import { cn } from "@/lib/utils";
 import { IntakeWizard } from "./intake-wizard";
 import { ReviewBadge } from "./review-badge";
@@ -72,18 +72,31 @@ function TemplateGallery({
   matters: MatterOption[];
 }) {
   const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<string>("all");
   const [category, setCategory] = useState<string>("All");
   const [blankOpen, setBlankOpen] = useState(false);
 
-  const categories = useMemo(() => ["All", ...templateCategories.filter((c) => templates.some((t) => t.category === c))], [templates]);
+  const groupTabs = useMemo(
+    () => [
+      { value: "all", label: `All (${templates.length})` },
+      ...templateGroups.map((g) => ({ value: g.id, label: `${g.label} (${templates.filter((t) => templateGroupOf(t.category) === g.id).length})` })),
+    ],
+    [templates],
+  );
+  const categories = useMemo(
+    () => ["All", ...templateCategories.filter((c) => templates.some((t) => t.category === c && (group === "all" || templateGroupOf(c) === group)))],
+    [templates, group],
+  );
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return templates.filter((t) => {
-      if (category !== "All" && t.category !== category) return false;
+      // A search looks through every template, whichever tab is open.
+      if (!q && group !== "all" && templateGroupOf(t.category) !== group) return false;
+      if (!q && category !== "All" && t.category !== category) return false;
       if (!q) return true;
       return [t.title, t.titleHi, t.summary, t.category, ...t.lawRefs].some((s) => s.toLowerCase().includes(q));
     });
-  }, [templates, query, category]);
+  }, [templates, query, category, group]);
 
   return (
     <div className="space-y-5">
@@ -115,6 +128,15 @@ function TemplateGallery({
           />
         </div>
       </div>
+
+      <Tabs
+        tabs={groupTabs}
+        value={group}
+        onChange={(v) => {
+          setGroup(v);
+          setCategory("All");
+        }}
+      />
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
         {categories.map((c) => (

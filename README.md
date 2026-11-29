@@ -30,7 +30,6 @@ npm run local:prod  # optional: production build (faster pages, offline mode, ap
 | Ask AI, AI drafting, document summary / risk review / compare | Shows "not configured" | `ANTHROPIC_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` |
 | Payments (subscriptions) | Shows "not configured" | CGPEY pay-in keys + webhook secret (or swap in Razorpay/Cashfree) |
 | CGPEY KYC tester (PAN, bank, Aadhaar OTP) | Disabled | CGPEY merchant id + key + secret |
-| Company directory (search.vaakil.com data) | Shows "not connected" | Directory Supabase URL + key (read-only) |
 
 ## Architecture
 
@@ -52,11 +51,11 @@ npm run local:prod  # optional: production build (faster pages, offline mode, ap
 
 ## Connecting to vaakil.com's database (production plan)
 
-The two live sites use **two separate Supabase projects**: www.vaakil.com (CMS) and search.vaakil.com (company directory). Recommended:
+The two live sites use **two separate Supabase projects**: www.vaakil.com (CMS) and search.vaakil.com (company directory). This app uses only the www project; the workspace's "Company search" menu item simply opens search.vaakil.com in a new tab. Recommended:
 
 1. Confirm the www project is in **Mumbai (ap-south-1)**; if not, migrate before storing user documents.
 2. Point `DATABASE_URL` at the www project (Supabase pooler, transaction mode) using a dedicated database role that is a member of `app_user`, and run `npm run db:migrate`. The AI app lives in its own schemas (`app`, `ai`, `esign`, …) next to the CMS tables in `public`; nothing in `public` is modified.
-3. Keep the directory project separate and read it server-side with `DIRECTORY_SUPABASE_URL` / `DIRECTORY_SUPABASE_KEY` (read-only role). First remove the code on search.vaakil.com that inserts invented directors, revoke anonymous writes, and purge synthetic rows.
+3. Keep the search.vaakil.com project completely separate (this app never reads it).
 4. Move file storage to a private Supabase Storage bucket.
 5. Host on Vercel with functions pinned to `bom1` (Mumbai).
 
