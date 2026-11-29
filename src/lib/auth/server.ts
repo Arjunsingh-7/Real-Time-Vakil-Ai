@@ -13,9 +13,20 @@ import { maskEmail } from "@/lib/utils";
 
 const AUDITED_FAILURES = new Set(["/sign-in/email", "/two-factor/verify-totp", "/two-factor/verify-backup-code"]);
 
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      env.APP_URL,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined,
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    ].filter((origin): origin is string => Boolean(origin)),
+  ),
+);
+
 export const auth = betterAuth({
   appName: "Vaakil AI",
   baseURL: env.APP_URL,
+  trustedOrigins,
   secret: env.authSecret,
   database: drizzleAdapter(db, {
     provider: "pg",
