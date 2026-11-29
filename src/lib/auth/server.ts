@@ -47,7 +47,7 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 10,
     maxPasswordLength: 128,
-    requireEmailVerification: env.isProd,
+    requireEmailVerification: false,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       await sendEmail({
@@ -58,7 +58,7 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: false,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
       await sendEmail({
@@ -137,6 +137,15 @@ export const auth = betterAuth({
       create: {
         after: async (u) => {
           await appendAudit({ action: "user.created", actorId: u.id, entityType: "user", entityId: u.id });
+          try {
+            await sendEmail({
+              to: u.email,
+              subject: "Thank you for connecting to Vaakil AI",
+              text: `Hello ${u.name},\n\nThank you for connecting to Vaakil AI! Your account has been created and is ready to use.\n\n— Vaakil AI`,
+            });
+          } catch (err) {
+            console.error("[welcome-email] failed to send:", err instanceof Error ? err.message : err);
+          }
         },
       },
     },
