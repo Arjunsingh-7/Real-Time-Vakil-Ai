@@ -107,6 +107,9 @@ const schema = z.object({
   ESIGN_API_KEY: optional,
   ESIGN_WEBHOOK_SECRET: optional,
 
+  // Read-only access to the search.vaakil.com company directory (Supabase REST).
+  DIRECTORY_SUPABASE_URL: optional,
+  DIRECTORY_SUPABASE_KEY: optional,
 
   // Legal updates. CRON_SECRET guards /api/cron/updates (Vercel Cron sends it as a
   // Bearer token). EXTRA_UPDATE_FEEDS: comma-separated RSS/Atom URLs to watch as well.
@@ -147,5 +150,6 @@ export const features = {
   cgpeyKyc: Boolean(raw.CGPEY_MERCHANT_ID && raw.CGPEY_API_KEY && raw.CGPEY_API_SECRET),
   cgpeyPayments: Boolean(raw.CGPEY_API_KEY && raw.CGPEY_API_SECRET && raw.CGPEY_WEBHOOK_SECRET),
   aadhaarEsign: raw.ESIGN_PROVIDER !== "none" && Boolean(raw.ESIGN_API_KEY),
+  directory: Boolean(raw.DIRECTORY_SUPABASE_URL && raw.DIRECTORY_SUPABASE_KEY),
   updatesCron: Boolean(raw.CRON_SECRET),
 };
