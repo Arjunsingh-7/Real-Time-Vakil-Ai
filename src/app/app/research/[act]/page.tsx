@@ -6,10 +6,12 @@ import { requireUser } from "@/lib/auth/dal";
 import { actDisplay, listSections } from "@/lib/corpus/search";
 import { Alert, PageHeader } from "@/components/ui/display";
 import { Button } from "@/components/ui/button";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Research" };
 
-export default async function ResearchActPage({ params }: { params: Promise<{ act: string }> }) {
+async function ResearchActPageContent({ params }: { params: Promise<{ act: string }> }) {
   await requireUser("/app/research");
   const { act: slug } = await params;
   // Built-in acts and acts added in the admin law library.
@@ -76,5 +78,15 @@ export default async function ResearchActPage({ params }: { params: Promise<{ ac
         ))}
       </div>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function ResearchActPage(props: React.ComponentProps<typeof ResearchActPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ResearchActPageContent {...props} />
+    </Suspense>
   );
 }

@@ -11,10 +11,12 @@ import { Alert, Badge, Card } from "@/components/ui/display";
 import { Button } from "@/components/ui/button";
 import { CopyCitation } from "@/components/research/copy-citation";
 import { formatDate } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Judgment" };
 
-export default async function JudgmentPage({ params }: { params: Promise<{ id: string }> }) {
+async function JudgmentPageContent({ params }: { params: Promise<{ id: string }> }) {
   await requireUser("/app/research?tab=case");
   const { id } = await params;
 
@@ -152,5 +154,15 @@ export default async function JudgmentPage({ params }: { params: Promise<{ id: s
         </aside>
       </div>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function JudgmentPage(props: React.ComponentProps<typeof JudgmentPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <JudgmentPageContent {...props} />
+    </Suspense>
   );
 }

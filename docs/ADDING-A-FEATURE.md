@@ -48,7 +48,7 @@ export async function createThing(input: ThingInputValues) {
 - Never take a user id from input. Never catch and hide errors yourself: `defineAction` maps them to safe messages.
 
 ## 4. Page (`src/app/app/<feature>/page.tsx`)
-- `const user = await requireUser("/app/<feature>")` at the top (the workspace `loading.tsx` provides the Suspense boundary).
+- `const user = await requireUser("/app/<feature>")` at the top of `async function FeaturePageContent()`, and `export default function FeaturePage(props) { return <Suspense fallback={<PageSkeleton />}><FeaturePageContent {...props} /></Suspense>; }` so taps show the skeleton instantly (copy any page under `src/app/app`).
 - `<PageHeader eyebrow icon title description actions />`, then content. See docs/CONVENTIONS.md for the design system.
 
 ## 5. Screen (`src/components/<feature>/*`)

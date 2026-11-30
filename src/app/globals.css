@@ -72,6 +72,8 @@
   --glass-border: rgb(255 255 255 / 0.65);
   --glass-edge: rgb(12 22 49 / 0.08);
   --glass-highlight: rgb(255 255 255 / 0.7);
+  /* Phones draw bars without the blur (see the glass utility), so they need a denser fill. */
+  --glass-solid: rgb(255 255 255 / 0.96);
   --ambient-1: rgb(26 49 104 / 0.10);
   --ambient-2: rgb(194 154 69 / 0.10);
 }
@@ -135,6 +137,7 @@
   --glass-border: rgb(255 255 255 / 0.09);
   --glass-edge: rgb(0 0 0 / 0.35);
   --glass-highlight: rgb(255 255 255 / 0.06);
+  --glass-solid: rgb(16 24 44 / 0.97);
   --ambient-1: rgb(29 47 92 / 0.45);
   --ambient-2: rgb(212 174 92 / 0.08);
 }
@@ -189,9 +192,10 @@
   --shadow-brand: var(--shadow-brand);
 
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-fade-in: fade-in 0.2s ease-out;
-  --animate-slide-up: slide-up 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-sheet-up: sheet-up 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Short on purpose: menus and sheets should feel instant on a phone. */
+  --animate-fade-in: fade-in 0.15s ease-out;
+  --animate-slide-up: slide-up 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-up: sheet-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-page-in: page-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -206,6 +210,14 @@
 @keyframes sheet-up {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
+}
+@keyframes sheet-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes sheet-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
 }
 @keyframes page-in {
   from { opacity: 0; transform: translateY(6px); }
@@ -314,6 +326,15 @@
   backdrop-filter: blur(18px) saturate(170%);
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--shadow-md);
+  /* Phones: a live blur under sticky bars is re-drawn on every scroll frame, which
+     makes budget Android phones stutter. A near-solid fill looks the same there.
+     (backdrop-filter also turns the bar into the containing block for any
+     position:fixed child, which is how the old mobile menu got squeezed.) */
+  @media (max-width: 767.98px), (prefers-reduced-transparency: reduce) {
+    background-color: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Glass on navy brand surfaces (hero cards, sidebar). */
@@ -325,13 +346,23 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
-/* Soft navy and brass light behind the workspace, so glass surfaces have depth. */
+/* Soft navy and brass light behind the workspace, so glass surfaces have depth.
+   Painted on a fixed layer rather than with background-attachment: fixed, which
+   forces a full-page repaint on every scroll frame (and is ignored on iOS). */
 @utility ambient-bg {
+  position: relative;
+  isolation: isolate;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(60rem 28rem at 85% -8%, var(--ambient-1), transparent 70%),
-    radial-gradient(40rem 22rem at -5% 30%, var(--ambient-2), transparent 70%);
-  background-attachment: fixed;
+  &::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(60rem 28rem at 85% -8%, var(--ambient-1), transparent 70%),
+      radial-gradient(40rem 22rem at -5% 30%, var(--ambient-2), transparent 70%);
+  }
 }
 
 /* Thin gold rule used under section eyebrows and on certificates */
@@ -369,4 +400,78 @@
 
 @utility safe-top {
   padding-top: env(safe-area-inset-top);
+}
+
+/* ------------------------------------------------------------------
+   Sheet (components/ui/overlay.tsx): a popover-based slide-in panel.
+   The browser keeps it hidden until opened ([popover]:not(:popover-open)
+   is display:none), so display is only set while open. ::backdrop does not
+   inherit custom properties in every browser, hence the literal navy.
+   ------------------------------------------------------------------ */
+@layer components {
+  .sheet {
+    position: fixed;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--border);
+    max-width: none;
+    max-height: none;
+    overflow: hidden;
+    color: var(--ink);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    overscroll-behavior: contain;
+  }
+  /* Hidden until opened. data-open is the fallback for browsers without popover
+     support (see usePopoverFallback); they also get a shadow scrim instead of ::backdrop. */
+  .sheet {
+    display: none;
+  }
+  .sheet[data-open] {
+    display: flex;
+    flex-direction: column;
+    z-index: 60;
+    box-shadow: 0 0 0 100vmax rgb(11 22 48 / 0.55);
+  }
+  .sheet:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+  .sheet[data-side="right"],
+  .sheet[data-side="left"] {
+    inset: 0 auto 0 auto;
+    width: min(86vw, 20rem);
+    height: 100dvh;
+    animation: sheet-in-right 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .sheet[data-side="right"] {
+    right: 0;
+    border-left-width: 1px;
+  }
+  .sheet[data-side="left"] {
+    left: 0;
+    border-right-width: 1px;
+    animation-name: sheet-in-left;
+  }
+  .sheet[data-side="bottom"] {
+    inset: auto 0 0 0;
+    width: 100%;
+    max-height: 88dvh;
+    border-top-width: 1px;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheet-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .sheet::backdrop {
+    background: rgb(11 22 48 / 0.55);
+    animation: fade-in 0.15s ease-out;
+  }
+  /* Keep the page behind still while a sheet is open. */
+  /* Two rules, not one list: a browser that does not know :popover-open drops the whole list. */
+  html:has(.sheet:popover-open) {
+    overflow: hidden;
+  }
+  html:has(.sheet[data-open]) {
+    overflow: hidden;
+  }
 }

@@ -13,10 +13,12 @@ import { istDate as formatDate } from "@/lib/drafting/format";
 import { formatBytes } from "@/lib/utils";
 import { Alert, Badge, EmptyState, PageHeader, Table, Td, Th } from "@/components/ui/display";
 import { UploadDropzone } from "@/components/documents/upload-dropzone";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Documents" };
 
-export default async function DocumentsPage() {
+async function DocumentsPageContent() {
   const user = await requireUser("/app/documents");
   const { rows, matterOptions } = await withUser(user.id, async (tx) => ({
     rows: await tx
@@ -127,4 +129,14 @@ function StatusBadge({ status }: { status: string }) {
   if (status === "ready") return <Badge tone="success">Ready</Badge>;
   if (status === "failed") return <Badge tone="warning">No text</Badge>;
   return <Badge tone="info">Processing</Badge>;
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function DocumentsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DocumentsPageContent />
+    </Suspense>
+  );
 }

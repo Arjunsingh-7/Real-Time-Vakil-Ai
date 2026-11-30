@@ -38,7 +38,7 @@ export function Dialog({
       }}
       className={cn(
         // Phones: a bottom sheet. Larger screens: a centred dialog.
-        "m-auto w-[min(100%-2rem,32rem)] rounded-xl border border-border bg-surface p-0 text-ink shadow-lg backdrop:bg-brand/50 backdrop:backdrop-blur-[3px] open:animate-slide-up",
+        "m-auto w-[min(100%-2rem,32rem)] rounded-xl border border-border bg-surface p-0 text-ink shadow-lg backdrop:bg-brand/55 open:animate-slide-up",
         "max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)] max-sm:open:animate-sheet-up",
         className,
       )}
@@ -59,52 +59,93 @@ export function Dialog({
   );
 }
 
-/** Slide-in panel for mobile navigation and side tools. */
+/**
+ * Slide-in panel for mobile navigation, built on the HTML popover attribute.
+ * Open it with a plain `<button popoverTarget={id}>`: the browser opens it before
+ * any JavaScript has loaded, closes it on Esc or a tap outside, and draws it in the
+ * top layer, so a sticky or blurred parent (which would trap a position:fixed
+ * panel inside itself) can never clip it. Styles live in globals.css (.sheet).
+ */
 export function Sheet({
-  open,
-  onClose,
+  id,
   side = "left",
   children,
   label,
 }: {
-  open: boolean;
-  onClose: () => void;
+  id: string;
   side?: "left" | "right" | "bottom";
   children: React.ReactNode;
   label: string;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
-  if (!open) return null;
+  usePopoverFallback(id);
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={label}>
-      <div className="absolute inset-0 animate-fade-in bg-brand/50 backdrop-blur-[3px]" onClick={onClose} />
-      {side === "bottom" ? (
-        <div className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] animate-sheet-up flex-col rounded-t-2xl border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-lg">
-          <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" aria-hidden />
-          {children}
-        </div>
-      ) : (
-        <div
-          className={cn(
-            "absolute top-0 bottom-0 flex w-[min(86vw,20rem)] animate-slide-up flex-col border-border bg-surface shadow-lg",
-            side === "left" ? "left-0 border-r" : "right-0 border-l",
-          )}
-        >
-          {children}
-        </div>
-      )}
+    <div id={id} popover="auto" role="dialog" aria-label={label} data-side={side} className="sheet">
+      {side === "bottom" ? <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" aria-hidden /> : null}
+      {children}
     </div>
   );
+}
+
+/** Close button for a Sheet; works before hydration too. */
+export function SheetClose({ sheetId, label = "Close" }: { sheetId: string; label?: string }) {
+  return (
+    <button
+      type="button"
+      popoverTarget={sheetId}
+      popoverTargetAction="hide"
+      className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
+      aria-label={label}
+    >
+      <X className="size-5" />
+    </button>
+  );
+}
+
+/** onClick for links inside a Sheet: client-side navigation keeps the page, so close the sheet. */
+export function closeSheet(e: React.SyntheticEvent<HTMLElement>) {
+  const sheet = e.currentTarget.closest<HTMLElement>("[popover]");
+  if (!sheet) return;
+  if (!supportsPopover()) return sheet.removeAttribute("data-open");
+  try {
+    sheet.hidePopover();
+  } catch {
+    // Already closed.
+  }
+}
+
+function supportsPopover() {
+  return typeof HTMLElement !== "undefined" && "popover" in HTMLElement.prototype;
+}
+
+/**
+ * Browsers without the popover attribute (iOS 16 and older, some old Android
+ * browsers) ignore popoverTarget, so after hydration this toggles data-open
+ * instead, with the same tap-outside and Esc closing. globals.css styles both.
+ */
+function usePopoverFallback(id: string) {
+  useEffect(() => {
+    if (supportsPopover()) return;
+    const sheet = document.getElementById(id);
+    if (!sheet) return;
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      const invoker = target?.closest(`[popovertarget="${id}"]`);
+      if (invoker) {
+        const action = invoker.getAttribute("popovertargetaction");
+        const open = action === "hide" ? false : action === "show" ? true : !sheet.hasAttribute("data-open");
+        sheet.toggleAttribute("data-open", open);
+      } else if (sheet.hasAttribute("data-open") && target && !sheet.contains(target)) {
+        sheet.removeAttribute("data-open");
+      }
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && sheet.removeAttribute("data-open");
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [id]);
 }
 
 /** Lightweight dropdown menu: click to open, closes on outside click or Esc. */
@@ -141,7 +182,9 @@ export function Menu({
         <div
           role="menu"
           className={cn(
-            "glass absolute z-40 mt-2 min-w-52 animate-slide-up rounded-lg p-1.5 shadow-lg",
+            // Solid, not glass: these open from inside the glass top bar, and a blur nested in
+            // a blurred parent cannot see the page behind it, so page text showed through.
+            "absolute z-40 mt-2 min-w-52 animate-slide-up rounded-lg border border-border bg-surface p-1.5 shadow-lg",
             align === "end" ? "right-0" : "left-0",
             className,
           )}

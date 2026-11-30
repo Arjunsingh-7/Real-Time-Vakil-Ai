@@ -7,10 +7,12 @@ import { listMatterOptions, templateReviewMap } from "@/lib/drafting/queries";
 import { toTemplateSummary } from "@/lib/drafting/types";
 import { PageHeader } from "@/components/ui/display";
 import { NewDraftFlow } from "@/components/drafting/new-draft-flow";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "New draft" };
 
-export default async function NewDraftPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function NewDraftPageContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/app/drafts/new");
   const sp = await searchParams;
   const requested = typeof sp.template === "string" ? sp.template : null;
@@ -42,5 +44,15 @@ export default async function NewDraftPage({ searchParams }: { searchParams: Pro
         defaultLanguage={user.locale === "hi" ? "hi" : "en"}
       />
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function NewDraftPage(props: React.ComponentProps<typeof NewDraftPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <NewDraftPageContent {...props} />
+    </Suspense>
   );
 }

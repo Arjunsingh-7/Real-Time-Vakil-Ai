@@ -12,10 +12,12 @@ import { drafts } from "@/lib/db/schema";
 import { env, features } from "@/lib/env";
 import { hasUnsupportedChars } from "@/lib/esign/pdf";
 import { AadhaarAggregatorProvider } from "@/lib/esign/provider";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "New envelope" };
 
-export default async function NewEnvelopePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function NewEnvelopePageContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/app/sign/new");
   const raw = (await searchParams).draft;
   const draftId = z.uuid().safeParse(typeof raw === "string" ? raw : "");
@@ -52,5 +54,15 @@ export default async function NewEnvelopePage({ searchParams }: { searchParams: 
         maxUploadMb={env.MAX_UPLOAD_MB}
       />
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function NewEnvelopePage(props: React.ComponentProps<typeof NewEnvelopePageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <NewEnvelopePageContent {...props} />
+    </Suspense>
   );
 }

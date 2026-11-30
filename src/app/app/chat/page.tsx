@@ -5,12 +5,14 @@ import { composerOptions } from "@/lib/chat/queries";
 import { activePlanId } from "@/lib/ai/gateway";
 import { features } from "@/lib/env";
 import { planById } from "@/lib/plans";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Ask AI" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function NewChatPage({ searchParams }: { searchParams: SearchParams }) {
+async function NewChatPageContent({ searchParams }: { searchParams: SearchParams }) {
   const user = await requireUser("/app/chat");
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
@@ -33,5 +35,15 @@ export default async function NewChatPage({ searchParams }: { searchParams: Sear
       matters={opts.matters}
       preset={{ assistantId, matterId, promptBody }}
     />
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function NewChatPage(props: React.ComponentProps<typeof NewChatPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <NewChatPageContent {...props} />
+    </Suspense>
   );
 }

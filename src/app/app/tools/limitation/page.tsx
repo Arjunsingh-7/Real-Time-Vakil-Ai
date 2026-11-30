@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/dal";
 import { LimitationCalculator } from "@/components/calculators/limitation-calculator";
 import { ToolHeader } from "@/components/calculators/tool-header";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Limitation calculator" };
 
-export default async function LimitationToolPage() {
+async function LimitationToolPageContent() {
   await requireUser("/app/tools/limitation");
   return (
     <div>
@@ -16,5 +18,15 @@ export default async function LimitationToolPage() {
       />
       <LimitationCalculator />
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function LimitationToolPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <LimitationToolPageContent />
+    </Suspense>
   );
 }

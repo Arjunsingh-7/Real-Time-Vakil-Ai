@@ -11,6 +11,8 @@ import { istDate as formatDate } from "@/lib/drafting/format";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState, PageHeader, Table, Td, Th } from "@/components/ui/display";
 import { DraftFilters } from "@/components/drafting/draft-filters";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Drafts" };
 
@@ -18,7 +20,7 @@ function escapeLike(s: string) {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
-export default async function DraftsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function DraftsPageContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/app/drafts");
   const sp = await searchParams;
   const q = (typeof sp.q === "string" ? sp.q : "").trim().slice(0, 100);
@@ -175,4 +177,14 @@ export default async function DraftsPage({ searchParams }: { searchParams: Promi
 
 function StatusBadge({ status }: { status: string }) {
   return status === "final" ? <Badge tone="success">Final</Badge> : <Badge>In progress</Badge>;
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function DraftsPage(props: React.ComponentProps<typeof DraftsPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DraftsPageContent {...props} />
+    </Suspense>
+  );
 }

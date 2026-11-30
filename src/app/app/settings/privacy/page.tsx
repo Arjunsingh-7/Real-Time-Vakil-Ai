@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { MarketingConsentSwitch, RightsRequestForm } from "@/components/settings/privacy-controls";
 import { SettingsSection } from "@/components/settings/section";
 import { formatDate } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -27,7 +29,7 @@ const typeLabel: Record<string, string> = {
   grievance: "Grievance",
 };
 
-export default async function PrivacySettingsPage({ searchParams }: { searchParams: SearchParams }) {
+async function PrivacySettingsPageContent({ searchParams }: { searchParams: SearchParams }) {
   const user = await requireUser("/app/settings/privacy");
   const sp = await searchParams;
   const requested = Array.isArray(sp.request) ? sp.request[0] : sp.request;
@@ -156,5 +158,15 @@ export default async function PrivacySettingsPage({ searchParams }: { searchPara
         </Button>
       </SettingsSection>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function PrivacySettingsPage(props: React.ComponentProps<typeof PrivacySettingsPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <PrivacySettingsPageContent {...props} />
+    </Suspense>
   );
 }

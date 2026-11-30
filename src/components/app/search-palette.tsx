@@ -98,7 +98,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   let lastGroup = "";
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Search">
-      <div className="absolute inset-0 animate-fade-in bg-brand/50 backdrop-blur-[3px]" onClick={onClose} />
+      <div className="absolute inset-0 animate-fade-in bg-brand/55" onClick={onClose} />
       <div
         className="absolute inset-0 flex animate-slide-up flex-col bg-surface md:glass md:inset-x-auto md:top-[10vh] md:bottom-auto md:left-1/2 md:max-h-[72vh] md:w-[640px] md:-translate-x-1/2 md:rounded-xl md:shadow-lg"
         onKeyDown={onKeyDown}

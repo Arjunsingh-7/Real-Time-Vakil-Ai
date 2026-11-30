@@ -8,12 +8,14 @@ import { Badge } from "@/components/ui/display";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { SettingsSection } from "@/components/settings/section";
 import { formatDate } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Profile" };
 
 const roleLabel = { user: "Member", advocate: "Verified advocate", admin: "Administrator" } as const;
 
-export default async function ProfileSettingsPage() {
+async function ProfileSettingsPageContent() {
   const user = await requireUser("/app/settings");
   // Own row only (id from the verified session); app_user cannot read app.user.
   const [row] = await db
@@ -63,5 +65,15 @@ export default async function ProfileSettingsPage() {
         </dl>
       </SettingsSection>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function ProfileSettingsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ProfileSettingsPageContent />
+    </Suspense>
   );
 }

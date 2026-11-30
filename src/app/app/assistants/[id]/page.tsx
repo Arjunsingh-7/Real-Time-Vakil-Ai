@@ -11,10 +11,12 @@ import { activePlanId } from "@/lib/ai/gateway";
 import { planById } from "@/lib/plans";
 import { Card, CardContent, PageHeader } from "@/components/ui/display";
 import { AssistantForm } from "@/components/assistants/assistant-form";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Assistant" };
 
-export default async function AssistantPage({ params }: { params: Promise<{ id: string }> }) {
+async function AssistantPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const user = await requireUser(`/app/assistants/${id}`);
@@ -45,5 +47,15 @@ export default async function AssistantPage({ params }: { params: Promise<{ id: 
         </CardContent>
       </Card>
     </>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function AssistantPage(props: React.ComponentProps<typeof AssistantPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AssistantPageContent {...props} />
+    </Suspense>
   );
 }

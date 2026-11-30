@@ -26,7 +26,7 @@ All colours, radii and shadows are CSS variables in `src/app/globals.css`:
 | Empty state | `EmptyState icon title description action` |
 | Messages | `Alert tone title` |
 | Forms | `Field` (label, hint, error) with `Input`, `Select`, `Textarea`, `Checkbox` |
-| Dialog / sheet | `Dialog` (bottom sheet on phones), `Sheet side="bottom"` |
+| Dialog / sheet | `Dialog` (bottom sheet on phones), `Sheet id side="bottom" \| "right" \| "left"` opened by `<button popoverTarget={id}>` |
 | Confirm before deleting | `useConfirm()` from `ui/confirm` (never `window.confirm`) |
 | Menus, tabs, switches | `Menu`/`MenuItem`, `Tabs`, `Switch` |
 

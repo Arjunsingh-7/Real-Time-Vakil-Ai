@@ -7,10 +7,12 @@ import { getBillingProfile } from "@/lib/fees/queries";
 import { financialYearOf, istToday } from "@/lib/fees/fy";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader } from "@/components/ui/display";
 import { BillingProfileForm } from "@/components/fees/profile-form";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Billing profile" };
 
-export default async function BillingProfilePage() {
+async function BillingProfilePageContent() {
   const user = await requireUser("/app/fees/settings");
   await connection();
   const profile = await getBillingProfile(user.id, user.name);
@@ -42,5 +44,15 @@ export default async function BillingProfilePage() {
         </span>
       </p>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function BillingProfilePage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <BillingProfilePageContent />
+    </Suspense>
   );
 }

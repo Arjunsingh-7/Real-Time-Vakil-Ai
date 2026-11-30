@@ -6,10 +6,12 @@ import { Card, CardContent, EmptyState, IconTile, PageHeader } from "@/component
 import { NewClientButton } from "@/components/clients/client-form";
 import { ClientDirectory } from "@/components/clients/client-directory";
 import { ConflictCheck } from "@/components/clients/conflict-check";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Clients" };
 
-export default async function ClientsPage() {
+async function ClientsPageContent() {
   const user = await requireUser("/app/clients");
   const rows = await listClients(user.id);
 
@@ -59,5 +61,15 @@ function DpdpNotice() {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function ClientsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ClientsPageContent />
+    </Suspense>
   );
 }

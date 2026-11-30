@@ -14,6 +14,8 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { CorrespondenceBox } from "@/components/research/correspondence-box";
 import { MarkedSnippet } from "@/components/research/marked-snippet";
 import { ResearchTabs, type ResearchTab } from "@/components/research/research-tabs";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Research" };
 
@@ -24,7 +26,7 @@ const EXAMPLES = ["s. 103 BNS", "anticipatory bail", "electronic record certific
 
 const sectionHref = (actId: string, no: string) => `/app/research/${isActId(actId) ? ACT_INFO[actId].slug : actId.toLowerCase()}/${no}`;
 
-export default async function ResearchPage({ searchParams }: { searchParams: Promise<SP> }) {
+async function ResearchPageContent({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requireUser("/app/research");
   const sp = await searchParams;
   const tabParam = one(sp.tab);
@@ -444,5 +446,15 @@ async function BrowseView() {
         </Link>
       ))}
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function ResearchPage(props: React.ComponentProps<typeof ResearchPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ResearchPageContent {...props} />
+    </Suspense>
   );
 }

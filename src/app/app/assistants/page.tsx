@@ -10,12 +10,14 @@ import { Button } from "@/components/ui/button";
 import { PromptManager } from "@/components/assistants/prompt-manager";
 import { AssistantsTabs } from "@/components/assistants/assistants-tabs";
 import { formatDate } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "My assistants" };
 
 const tierLabel: Record<string, string> = { fast: "Fast", standard: "Standard", pro: "Deep" };
 
-export default async function AssistantsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function AssistantsPageContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/app/assistants");
   const sp = await searchParams;
   // ?new=1 opens the New prompt form: the button links here, so it works even
@@ -94,5 +96,15 @@ export default async function AssistantsPage({ searchParams }: { searchParams: P
         promptsPanel={<PromptManager startNew={startNew} prompts={data.prompts.map((p) => ({ ...p, mine: p.ownerId === user.id }))} />}
       />
     </>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function AssistantsPage(props: React.ComponentProps<typeof AssistantsPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AssistantsPageContent {...props} />
+    </Suspense>
   );
 }

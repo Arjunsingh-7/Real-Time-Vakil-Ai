@@ -11,12 +11,14 @@ import { getBillingProfile } from "@/lib/fees/queries";
 import { addDays, financialYearOf, istToday } from "@/lib/fees/fy";
 import { PageHeader } from "@/components/ui/display";
 import { InvoiceBuilder } from "@/components/fees/invoice-builder";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "New fee memo" };
 
 const uuid = (v: unknown) => (typeof v === "string" && z.uuid().safeParse(v).success ? v : undefined);
 
-export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function NewInvoicePageContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/app/fees/new");
   await connection();
   const sp = await searchParams;
@@ -65,5 +67,15 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         defaults={{ clientId, matterId: matter?.id, issueDate: today, dueDate: addDays(today, 15) }}
       />
     </>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function NewInvoicePage(props: React.ComponentProps<typeof NewInvoicePageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <NewInvoicePageContent {...props} />
+    </Suspense>
   );
 }

@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { AdvocateCard } from "@/components/directory/advocate-card";
 import { BciNotice } from "@/components/directory/bci-notice";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Advocates" };
 
@@ -32,7 +34,7 @@ function one(v: string | string[] | undefined, max = 80) {
   return s.slice(0, max);
 }
 
-export default async function AdvocatesPage({ searchParams }: { searchParams: SearchParams }) {
+async function AdvocatesPageContent({ searchParams }: { searchParams: SearchParams }) {
   const user = await requireUser("/app/advocates");
   const sp = await searchParams;
   const filters: AdvocateFilters = {
@@ -192,5 +194,15 @@ export default async function AdvocatesPage({ searchParams }: { searchParams: Se
         </>
       )}
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function AdvocatesPage(props: React.ComponentProps<typeof AdvocatesPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AdvocatesPageContent {...props} />
+    </Suspense>
   );
 }

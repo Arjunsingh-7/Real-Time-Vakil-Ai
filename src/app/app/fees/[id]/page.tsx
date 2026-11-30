@@ -16,6 +16,8 @@ import { FeeMemo } from "@/components/fees/fee-memo";
 import { InvoiceStatusBadge, receiptModeLabel } from "@/components/fees/rows";
 import { CancelInvoiceButton, CopyUpiLinkButton, PrintMemoButton, RecordReceiptButton, RemoveReceiptButton } from "@/components/fees/invoice-actions";
 import { formatDate, formatINR } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Fee memo" };
 
@@ -37,7 +39,7 @@ const printCss = `
 }
 `;
 
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+async function InvoicePageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const user = await requireUser(`/app/fees/${id}`);
@@ -182,5 +184,15 @@ function PayRow({ label, value }: { label: string; value: string }) {
       <dt className="text-muted">{label}</dt>
       <dd className="text-ink">{value}</dd>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function InvoicePage(props: React.ComponentProps<typeof InvoicePageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <InvoicePageContent {...props} />
+    </Suspense>
   );
 }

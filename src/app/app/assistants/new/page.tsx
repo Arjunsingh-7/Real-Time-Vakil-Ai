@@ -9,10 +9,12 @@ import { activePlanId } from "@/lib/ai/gateway";
 import { planById } from "@/lib/plans";
 import { Card, CardContent, PageHeader } from "@/components/ui/display";
 import { AssistantForm } from "@/components/assistants/assistant-form";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "New assistant" };
 
-export default async function NewAssistantPage() {
+async function NewAssistantPageContent() {
   const user = await requireUser("/app/assistants/new");
   const [docs, plan] = await Promise.all([
     withUser(user.id, (tx) =>
@@ -32,5 +34,15 @@ export default async function NewAssistantPage() {
         </CardContent>
       </Card>
     </>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function NewAssistantPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <NewAssistantPageContent />
+    </Suspense>
   );
 }

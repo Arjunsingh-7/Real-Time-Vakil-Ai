@@ -14,6 +14,8 @@ import { requireUser } from "@/lib/auth/dal";
 import { LIST_FILTERS, listEnvelopes, parseFilter, type ListFilter } from "@/lib/esign/queries";
 import { formatDate, truncate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "E-Sign" };
 
@@ -25,7 +27,7 @@ const filterLabels: Record<ListFilter, string> = {
   closed: "Declined, expired or voided",
 };
 
-export default async function SignListPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function SignListPageContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/app/sign");
   await connection();
   const filter = parseFilter((await searchParams).status);
@@ -124,5 +126,15 @@ export default async function SignListPage({ searchParams }: { searchParams: Pro
         </Card>
       )}
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function SignListPage(props: React.ComponentProps<typeof SignListPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <SignListPageContent {...props} />
+    </Suspense>
   );
 }

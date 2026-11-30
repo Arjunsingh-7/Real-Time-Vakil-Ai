@@ -4,10 +4,12 @@ import { Calculator, ChevronRight, Landmark } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { IconTile, PageHeader } from "@/components/ui/display";
 import { appToolHref, CALCULATORS } from "@/components/calculators/catalog";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Calculators" };
 
-export default async function ToolsPage() {
+async function ToolsPageContent() {
   await requireUser("/app/tools");
   return (
     <div className="space-y-6">
@@ -42,5 +44,15 @@ export default async function ToolsPage() {
         </span>
       </p>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function ToolsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ToolsPageContent />
+    </Suspense>
   );
 }

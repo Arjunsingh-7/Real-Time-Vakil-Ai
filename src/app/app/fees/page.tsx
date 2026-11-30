@@ -9,10 +9,12 @@ import { Alert, PageHeader } from "@/components/ui/display";
 import { Button } from "@/components/ui/button";
 import { FeeBookTabs } from "@/components/fees/fee-book-tabs";
 import { formatINR } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Fee book" };
 
-export default async function FeeBookPage() {
+async function FeeBookPageContent() {
   const user = await requireUser("/app/fees");
   await connection();
   const today = istToday();
@@ -97,5 +99,15 @@ function SummaryStat({ label, value, hint, alert }: { label: string; value: stri
         {hint ? <span className="ml-1 text-xs font-normal text-on-brand-muted">{hint}</span> : null}
       </dd>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function FeeBookPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <FeeBookPageContent />
+    </Suspense>
   );
 }

@@ -10,6 +10,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Alert } from "@/components/ui/display";
 import { DraftDocument } from "@/components/drafting/draft-document";
 import { PrintButton } from "@/components/drafting/print-button";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Print draft" };
 
@@ -33,7 +35,7 @@ const printCss = `
 }
 `;
 
-export default async function PrintDraftPage({ params }: { params: Promise<{ id: string }> }) {
+async function PrintDraftPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser(`/app/drafts/${id}/print`);
   const bundle = await loadDraftBundle(user.id, id);
@@ -79,5 +81,15 @@ export default async function PrintDraftPage({ params }: { params: Promise<{ id:
         <DraftDocument body={draft.body} language={draft.language} variant="print" />
       </article>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function PrintDraftPage(props: React.ComponentProps<typeof PrintDraftPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <PrintDraftPageContent {...props} />
+    </Suspense>
   );
 }

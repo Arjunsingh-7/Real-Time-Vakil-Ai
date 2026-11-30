@@ -9,6 +9,8 @@ import { Alert, Badge, EmptyState, PageHeader } from "@/components/ui/display";
 import { Button } from "@/components/ui/button";
 import { RespondButtons, WithdrawButton } from "@/components/directory/consultation-actions";
 import { formatDateTime } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Consultations" };
 
@@ -23,7 +25,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export default async function ConsultationInboxPage() {
+async function ConsultationInboxPageContent() {
   const user = await requireUser("/app/advocates/inbox");
 
   // RLS: only consultations where the caller is the requester or the advocate.
@@ -194,5 +196,15 @@ export default async function ConsultationInboxPage() {
         )}
       </section>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function ConsultationInboxPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ConsultationInboxPageContent />
+    </Suspense>
   );
 }

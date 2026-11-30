@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/dal";
 import { InterestCalculator } from "@/components/calculators/interest-calculator";
 import { ToolHeader } from "@/components/calculators/tool-header";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Interest calculator" };
 
-export default async function InterestToolPage() {
+async function InterestToolPageContent() {
   await requireUser("/app/tools/interest");
   return (
     <div>
@@ -16,5 +18,15 @@ export default async function InterestToolPage() {
       />
       <InterestCalculator />
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function InterestToolPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <InterestToolPageContent />
+    </Suspense>
   );
 }

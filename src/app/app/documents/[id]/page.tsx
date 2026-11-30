@@ -11,13 +11,15 @@ import { buttonVariants } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/display";
 import { DeleteDocumentButton } from "@/components/documents/delete-document-button";
 import { DocumentWorkbench } from "@/components/documents/document-workbench";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Document" };
 
 // AI review runs as server actions on this page and can take a while on long documents.
 export const maxDuration = 120;
 
-export default async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
+async function DocumentPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser(`/app/documents/${id}`);
   const view = await loadDocumentView(user.id, id);
@@ -72,5 +74,15 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         </Alert>
       )}
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function DocumentPage(props: React.ComponentProps<typeof DocumentPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DocumentPageContent {...props} />
+    </Suspense>
   );
 }

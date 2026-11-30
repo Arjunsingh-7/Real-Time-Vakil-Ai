@@ -12,13 +12,15 @@ import { DiaryProvider } from "@/components/diary/diary-provider";
 import { AwaitingOutcome, DayList, UpcomingList } from "@/components/diary/lists";
 import { TasksCard } from "@/components/diary/tasks-card";
 import { WeekStrip } from "@/components/diary/week-strip";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Case diary" };
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-export default async function DiaryPage({ searchParams }: { searchParams: Promise<Search> }) {
+async function DiaryPageContent({ searchParams }: { searchParams: Promise<Search> }) {
   const user = await requireUser("/app/diary");
   const sp = await searchParams;
   await connection();
@@ -61,5 +63,15 @@ export default async function DiaryPage({ searchParams }: { searchParams: Promis
         </aside>
       </div>
     </DiaryProvider>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function DiaryPage(props: React.ComponentProps<typeof DiaryPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DiaryPageContent {...props} />
+    </Suspense>
   );
 }

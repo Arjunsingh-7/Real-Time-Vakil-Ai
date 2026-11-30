@@ -6,7 +6,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { ExternalLink, LayoutGrid, Search, ShieldCheck } from "lucide-react";
 import { Logo, LogoMark, Wordmark } from "@/components/brand";
 import { IconTile } from "@/components/ui/display";
-import { Sheet } from "@/components/ui/overlay";
+import { Sheet, closeSheet } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 import { InstallAppButton } from "./install-app";
 import { NewMenu } from "./new-menu";
@@ -106,7 +106,9 @@ function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-function BottomTabs({ pathname, onMore }: { pathname: string; onMore: () => void }) {
+const SERVICES_SHEET = "services-sheet";
+
+function BottomTabs({ pathname }: { pathname: string }) {
   const askActive = isActive(pathname, askAi.href);
   return (
     <>
@@ -126,7 +128,8 @@ function BottomTabs({ pathname, onMore }: { pathname: string; onMore: () => void
       {mobileTabsRight.map((i) => (
         <TabLink key={i.href} item={i} pathname={pathname} />
       ))}
-      <button type="button" onClick={onMore} className="flex h-16 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted">
+      {/* Opens natively (popover), so it responds even before the page's JavaScript loads. */}
+      <button type="button" popoverTarget={SERVICES_SHEET} className="flex h-16 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted">
         <span className="inline-flex h-7 w-12 items-center justify-center rounded-full">
           <LayoutGrid className="size-[21px]" />
         </span>
@@ -136,24 +139,24 @@ function BottomTabs({ pathname, onMore }: { pathname: string; onMore: () => void
   );
 }
 
-function ActiveBottomTabs({ onMore }: { onMore: () => void }) {
+function ActiveBottomTabs() {
   const pathname = usePathname();
-  return <BottomTabs pathname={pathname} onMore={onMore} />;
+  return <BottomTabs pathname={pathname} />;
 }
 
 /* ----------------------------------------------------------------------------
    "All services" sheet: every destination as a banking-style icon grid.
    ------------------------------------------------------------------------- */
 
-function ServicesSheet({ open, onClose, onSearch }: { open: boolean; onClose: () => void; onSearch: () => void }) {
+function ServicesSheet({ onSearch }: { onSearch: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} side="bottom" label="All services">
+    <Sheet id={SERVICES_SHEET} side="bottom" label="All services">
       <div className="flex items-center justify-between px-5 pt-3 pb-2">
         <h2 className="font-serif text-xl font-semibold text-ink">All services</h2>
         <button
           type="button"
-          onClick={() => {
-            onClose();
+          onClick={(e) => {
+            closeSheet(e);
             onSearch();
           }}
           className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface-2 text-ink-2"
@@ -170,7 +173,7 @@ function ServicesSheet({ open, onClose, onSearch }: { open: boolean; onClose: ()
             <p className="mb-2 px-1 text-[11px] font-bold tracking-[0.14em] text-muted uppercase">{g.label}</p>
             <div className="grid grid-cols-4 gap-y-3">
               {g.items.map((i) => (
-                <NavAnchor key={i.href} item={i} onClick={onClose} className="pressable flex flex-col items-center gap-1.5 rounded-md px-1 py-1 text-center">
+                <NavAnchor key={i.href} item={i} onClick={closeSheet} className="pressable flex flex-col items-center gap-1.5 rounded-md px-1 py-1 text-center">
                   <IconTile icon={i.icon} tone={i.tone} />
                   <span className="text-[11.5px] leading-tight font-semibold text-ink-2">
                     {i.short ?? i.label}
@@ -182,7 +185,7 @@ function ServicesSheet({ open, onClose, onSearch }: { open: boolean; onClose: ()
           </section>
         ))}
         <section className="grid gap-2 border-t border-border pt-4">
-          <Link href={settings.href} onClick={onClose} className="flex items-center gap-3 rounded-md px-1 py-1.5 text-sm font-semibold text-ink-2">
+          <Link href={settings.href} onClick={closeSheet} className="flex items-center gap-3 rounded-md px-1 py-1.5 text-sm font-semibold text-ink-2">
             <IconTile icon={settings.icon} tone="slate" size="sm" /> Settings, security and privacy
           </Link>
           <InstallAppButton variant="row" />
@@ -197,7 +200,6 @@ function ServicesSheet({ open, onClose, onSearch }: { open: boolean; onClose: ()
    ------------------------------------------------------------------------- */
 
 export function AppShell({ children, userSlot }: { children: React.ReactNode; userSlot: React.ReactNode }) {
-  const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const openSearch = useCallback(() => setSearchOpen(true), []);
 
@@ -292,13 +294,13 @@ export function AppShell({ children, userSlot }: { children: React.ReactNode; us
         className="glass safe-bottom fixed inset-x-0 bottom-0 z-30 rounded-none border-x-0 border-b-0 shadow-[0_-8px_24px_-12px_rgb(12_22_49/0.18)] md:hidden"
       >
         <div className="grid grid-cols-5">
-          <Suspense fallback={<BottomTabs pathname="" onMore={() => setMoreOpen(true)} />}>
-            <ActiveBottomTabs onMore={() => setMoreOpen(true)} />
+          <Suspense fallback={<BottomTabs pathname="" />}>
+            <ActiveBottomTabs />
           </Suspense>
         </div>
       </nav>
 
-      <ServicesSheet open={moreOpen} onClose={() => setMoreOpen(false)} onSearch={openSearch} />
+      <ServicesSheet onSearch={openSearch} />
       <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
       <PrivacyBoot />
       <UpdatesPopup />

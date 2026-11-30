@@ -9,6 +9,8 @@ import { SessionsList, type SessionView } from "@/components/settings/sessions-l
 import { SettingsSection } from "@/components/settings/section";
 import { TwoFactorCard } from "@/components/settings/two-factor-card";
 import { formatDateTime } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Security" };
 
@@ -40,7 +42,7 @@ function describeAgent(ua: string | null): { device: string; mobile: boolean } {
   return { device: os ? `${browser} on ${os}` : browser, mobile };
 }
 
-export default async function SecuritySettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function SecuritySettingsPageContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/app/settings/security");
   const required = (await searchParams).require === "2fa";
   const current = await getSession();
@@ -115,5 +117,15 @@ export default async function SecuritySettingsPage({ searchParams }: { searchPar
         <SessionsList sessions={sessions} />
       </SettingsSection>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function SecuritySettingsPage(props: React.ComponentProps<typeof SecuritySettingsPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <SecuritySettingsPageContent {...props} />
+    </Suspense>
   );
 }

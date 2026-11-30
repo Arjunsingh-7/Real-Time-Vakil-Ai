@@ -11,6 +11,8 @@ import { EmptyState, PageHeader } from "@/components/ui/display";
 import { UpdatesPaywall, UpdatesTrialBanner } from "@/components/billing/updates-paywall";
 import { LockedTeaser, UpdateFeed } from "@/components/updates/update-list";
 import { cn, formatDateTime } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Legal updates" };
 
@@ -41,7 +43,7 @@ function Attribution() {
   );
 }
 
-export default async function UpdatesPage({ searchParams }: { searchParams: SearchParams }) {
+async function UpdatesPageContent({ searchParams }: { searchParams: SearchParams }) {
   const user = await requireUser("/app/updates");
   await connection();
   const now = new Date();
@@ -139,5 +141,15 @@ export default async function UpdatesPage({ searchParams }: { searchParams: Sear
 
       <Attribution />
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function UpdatesPage(props: React.ComponentProps<typeof UpdatesPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <UpdatesPageContent {...props} />
+    </Suspense>
   );
 }

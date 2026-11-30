@@ -8,10 +8,12 @@ import { chats, documents, drafts, matters } from "@/lib/db/schema";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/display";
 import { NewMatterButton } from "@/components/matters/matter-form";
 import { formatDate } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Matters" };
 
-export default async function MattersPage() {
+async function MattersPageContent() {
   const user = await requireUser("/app/matters");
   const rows = await withUser(user.id, (tx) =>
     tx
@@ -71,5 +73,15 @@ export default async function MattersPage() {
         </div>
       )}
     </>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function MattersPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <MattersPageContent />
+    </Suspense>
   );
 }

@@ -15,6 +15,8 @@ import { Alert, Badge, EmptyState, Table, Td, Th } from "@/components/ui/display
 import { BillingPlans, type PlanCard } from "@/components/settings/billing-plans";
 import { SettingsSection } from "@/components/settings/section";
 import { cn, formatDate, formatDateTime, formatINR } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Billing" };
 
@@ -27,7 +29,7 @@ function one(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
 
-export default async function BillingSettingsPage({ searchParams }: { searchParams: SearchParams }) {
+async function BillingSettingsPageContent({ searchParams }: { searchParams: SearchParams }) {
   const user = await requireUser("/app/settings/billing");
   const sp = await searchParams;
   const selected = one(sp.plan) ?? "";
@@ -208,5 +210,15 @@ export default async function BillingSettingsPage({ searchParams }: { searchPara
         )}
       </SettingsSection>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function BillingSettingsPage(props: React.ComponentProps<typeof BillingSettingsPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <BillingSettingsPageContent {...props} />
+    </Suspense>
   );
 }

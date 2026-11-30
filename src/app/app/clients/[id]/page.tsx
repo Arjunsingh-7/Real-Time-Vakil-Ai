@@ -14,10 +14,12 @@ import { Button } from "@/components/ui/button";
 import { DeleteClientButton, EditClientButton } from "@/components/clients/client-form";
 import { InvoiceRow, ReceiptRow } from "@/components/fees/rows";
 import { formatDate, formatINR } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Client" };
 
-export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
+async function ClientPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const user = await requireUser(`/app/clients/${id}`);
@@ -221,5 +223,15 @@ function ListCard({ title, empty, action, children }: { title: string; empty: st
         {children.length === 0 ? <p className="px-5 py-6 text-sm text-muted">{empty}</p> : <ul className="divide-y divide-border">{children}</ul>}
       </Card>
     </section>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function ClientPage(props: React.ComponentProps<typeof ClientPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ClientPageContent {...props} />
+    </Suspense>
   );
 }

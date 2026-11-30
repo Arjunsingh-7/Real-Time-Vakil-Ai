@@ -12,10 +12,12 @@ import { CopyCitation } from "@/components/research/copy-citation";
 import { CorrespondenceBox } from "@/components/research/correspondence-box";
 import { SourceNotice } from "@/components/research/source-notice";
 import { StatuteText, splitStoredText } from "@/components/research/statute-text";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Research" };
 
-export default async function ResearchSectionPage({ params }: { params: Promise<{ act: string; section: string }> }) {
+async function ResearchSectionPageContent({ params }: { params: Promise<{ act: string; section: string }> }) {
   await requireUser("/app/research");
   const { act: slug, section: rawNo } = await params;
   const no = decodeURIComponent(rawNo).toUpperCase();
@@ -125,5 +127,15 @@ export default async function ResearchSectionPage({ params }: { params: Promise<
         </aside>
       </div>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function ResearchSectionPage(props: React.ComponentProps<typeof ResearchSectionPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ResearchSectionPageContent {...props} />
+    </Suspense>
   );
 }

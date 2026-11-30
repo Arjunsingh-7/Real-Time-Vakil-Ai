@@ -17,10 +17,12 @@ import { TasksCard } from "@/components/diary/tasks-card";
 import { getMatterDiary } from "@/lib/diary/queries";
 import type { MatterOption } from "@/lib/diary/types";
 import { formatDate } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Matter" };
 
-export default async function MatterPage({ params }: { params: Promise<{ id: string }> }) {
+async function MatterPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const user = await requireUser(`/app/matters/${id}`);
@@ -127,5 +129,15 @@ function Linked({ title, items, empty }: { title: string; empty: string; items: 
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function MatterPage(props: React.ComponentProps<typeof MatterPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <MatterPageContent {...props} />
+    </Suspense>
   );
 }

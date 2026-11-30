@@ -36,6 +36,8 @@ import { getUpdatesAccess, hasUpdatesAccess } from "@/lib/billing/entitlements";
 import { latestUpdates } from "@/lib/updates/queries";
 import { kindLabel } from "@/lib/updates/labels";
 import { cn, formatDate, formatINR, formatINRCompact } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -90,7 +92,7 @@ type Activity = {
   chip?: { label: string; tone: "success" | "warning" | "info" | "danger" | "neutral" };
 };
 
-export default async function DashboardPage() {
+async function DashboardPageContent() {
   const user = await requireUser("/app");
   const data = await withUser(user.id, async (tx) => {
     const [recentChats, recentDrafts, recentEnvelopes, recentDocs, consentRows, [pendingSign]] = await Promise.all([
@@ -475,5 +477,15 @@ function HearingRow({ h, today }: { h: HearingItem; today: string }) {
         <ChevronRight className="size-4 shrink-0 text-muted" />
       </Link>
     </li>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DashboardPageContent />
+    </Suspense>
   );
 }

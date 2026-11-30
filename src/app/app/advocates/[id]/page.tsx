@@ -13,6 +13,8 @@ import { AdvocateCard } from "@/components/directory/advocate-card";
 import { BciNotice } from "@/components/directory/bci-notice";
 import { ConsultationForm } from "@/components/directory/consultation-form";
 import { site } from "@/lib/site";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Advocate" };
 
@@ -23,7 +25,7 @@ type Props = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function AdvocateProfilePage({ params, searchParams }: Props) {
+async function AdvocateProfilePageContent({ params, searchParams }: Props) {
   const user = await requireUser("/app/advocates");
   const [{ id: rawId }, sp] = await Promise.all([params, searchParams]);
   const id = rawId.slice(0, 100);
@@ -103,5 +105,15 @@ export default async function AdvocateProfilePage({ params, searchParams }: Prop
 
       <BciNotice />
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function AdvocateProfilePage(props: React.ComponentProps<typeof AdvocateProfilePageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AdvocateProfilePageContent {...props} />
+    </Suspense>
   );
 }

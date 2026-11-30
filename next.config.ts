@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // The dev-only "N" badge sat on top of the phone bottom tabs. Errors still show.
+  devIndicators: false,
   // PGlite ships WASM + data files that must be loaded from node_modules at runtime.
   serverExternalPackages: ["@electric-sql/pglite", "unpdf", "mammoth"],
   turbopack: {

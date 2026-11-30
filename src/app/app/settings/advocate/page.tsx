@@ -12,10 +12,12 @@ import { SettingsSection } from "@/components/settings/section";
 import { supportMailto } from "@/lib/directory/advocate-profile";
 import { site } from "@/lib/site";
 import { formatDate } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Advocate verification" };
 
-export default async function AdvocateSettingsPage() {
+async function AdvocateSettingsPageContent() {
   const user = await requireUser("/app/settings/advocate");
   const [profile] = await withUser(user.id, (tx) =>
     tx.select().from(advocateProfiles).where(eq(advocateProfiles.userId, user.id)).limit(1),
@@ -147,5 +149,15 @@ export default async function AdvocateSettingsPage() {
         <AdvocatePreferences isListed={profile.isListed} acceptsConsultations={profile.acceptsConsultations} />
       </SettingsSection>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function AdvocateSettingsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AdvocateSettingsPageContent />
+    </Suspense>
   );
 }

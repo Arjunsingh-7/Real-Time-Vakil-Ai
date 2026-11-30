@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/dal";
 import { DaysCalculator } from "@/components/calculators/days-calculator";
 import { ToolHeader } from "@/components/calculators/tool-header";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Days and dates" };
 
-export default async function DaysToolPage() {
+async function DaysToolPageContent() {
   await requireUser("/app/tools/days");
   return (
     <div>
@@ -16,5 +18,15 @@ export default async function DaysToolPage() {
       />
       <DaysCalculator />
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function DaysToolPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DaysToolPageContent />
+    </Suspense>
   );
 }

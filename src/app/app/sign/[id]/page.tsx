@@ -17,6 +17,8 @@ import { eventLabel, formatIst, maskEmail, shortHash } from "@/lib/esign/format"
 import { getEnvelopeDetail } from "@/lib/esign/queries";
 import { envelopeIdSchema } from "@/lib/esign/schemas";
 import { allActionableDone, currentOrder, initialRecipientsToNotify, isActionable, isDone, isInFlight, undeliveredRecipientIds } from "@/lib/esign/workflow";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Envelope" };
 
@@ -47,7 +49,7 @@ function eventDetail(type: string, data: unknown): string | null {
   return null;
 }
 
-export default async function EnvelopePage({ params }: { params: Promise<{ id: string }> }) {
+async function EnvelopePageContent({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser("/app/sign");
   await connection();
   const { id } = await params;
@@ -355,5 +357,15 @@ export default async function EnvelopePage({ params }: { params: Promise<{ id: s
         </div>
       </div>
     </div>
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function EnvelopePage(props: React.ComponentProps<typeof EnvelopePageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <EnvelopePageContent {...props} />
+    </Suspense>
   );
 }

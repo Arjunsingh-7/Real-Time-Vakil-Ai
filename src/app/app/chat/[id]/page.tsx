@@ -8,10 +8,12 @@ import { activePlanId } from "@/lib/ai/gateway";
 import { features } from "@/lib/env";
 import { planById } from "@/lib/plans";
 import type { ChatModeOption } from "@/lib/chat/types";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 
 export const metadata: Metadata = { title: "Conversation" };
 
-export default async function ChatPage({ params }: { params: Promise<{ id: string }> }) {
+async function ChatPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const user = await requireUser(`/app/chat/${id}`);
@@ -31,5 +33,15 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
       matters={opts.matters}
       preset={{ assistantId: data.chat.assistantId ?? undefined, matterId: data.chat.matterId ?? undefined }}
     />
+  );
+}
+
+// Opens instantly on a tap: the session check and data stream in behind the
+// skeleton instead of holding the navigation until the server answers.
+export default function ChatPage(props: React.ComponentProps<typeof ChatPageContent>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ChatPageContent {...props} />
+    </Suspense>
   );
 }
